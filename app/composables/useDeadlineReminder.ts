@@ -58,7 +58,7 @@ export function useDeadlineReminder() {
       sendNotification({ title: judul, body: isi })
       return
     }
-    new Notification(judul, { body: isi, icon: '/favicon.svg', tag: 'ceklis-sd-tenggat' })
+    new Notification(judul, { body: isi, icon: '/favicon.svg', tag: 'nidata-tenggat' })
   }
 
   async function sinkronStatusNotif() {
@@ -93,7 +93,7 @@ export function useDeadlineReminder() {
     if (!dekat.length) return false
     const utama = dekat[0]!
     const infoSisa = utama.sisa === 0 ? 'hari ini' : `${utama.sisa} hari lagi (${utama.tenggat})`
-    tampilkan('Pengingat Tenggat Ceklis SD', `${utama.judul}: ${infoSisa}.`)
+    tampilkan('Pengingat Tenggat NIDATA', `${utama.judul}: ${infoSisa}.`)
     return true
   }
 
@@ -116,7 +116,7 @@ export function useDeadlineReminder() {
       toast.add({
         title: 'Izin notifikasi ditolak',
         description: isDesktop.value
-          ? 'Aktifkan notifikasi untuk Ceklis SD di Pengaturan Windows > Sistem > Notifikasi.'
+          ? 'Aktifkan notifikasi untuk NIDATA di Pengaturan Windows > Sistem > Notifikasi.'
           : 'Aktifkan izin notifikasi di pengaturan browser jika ingin menerima pengingat.',
         color: 'warning',
       })
@@ -129,7 +129,7 @@ export function useDeadlineReminder() {
     }
     catch { /* abaikan */ }
     kirimNotif()
-    toast.add({ title: 'Pengingat tenggat aktif', description: 'Anda akan diingatkan saat membuka Ceklis SD jika ada tenggat mendekat.', color: 'success' })
+    toast.add({ title: 'Pengingat tenggat aktif', description: 'Anda akan diingatkan saat membuka NIDATA jika ada tenggat mendekat.', color: 'success' })
   }
 
   async function cekHarian() {

@@ -35,6 +35,7 @@ describe('perataan kolom tabel', () => {
   it('tabel rincian RKAS: kolom rupiah rata kanan', () => {
     const dok = cariDokumen('rkas-pengesahan')!
     const tabel = dok.build(profilAwal, nilaiAwal(dok.fields, profilAwal)).find((b): b is Tabel => b.t === 'table')!
+    expect(alignKolom({ t: 'table', head: ['Nama'], rows: [['....']] })).toEqual(['left'])
     const rata = alignKolom(tabel)
     expect(rata[0]).toBe('center')
     expect(rata[tabel.head.indexOf('Jumlah (Rp)')]).toBe('right')

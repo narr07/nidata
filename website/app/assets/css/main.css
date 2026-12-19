@@ -4,7 +4,7 @@
 
 @source "../../../content/**/*";
 
-/* Token brand Ceklis SD (sama dengan aplikasi, lihat DESIGN.md di repo) */
+/* Token brand NIDATA (sama dengan aplikasi, lihat DESIGN.md di repo) */
 @theme static {
   --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 

@@ -5,6 +5,8 @@ const {
   rekap,
   angkaNolAtauStrip,
   bukaEditGuru,
+  hapusGuruExcel,
+  labelSumberGuru,
 } = pakaiDaftar1Halaman()
 </script>
 
@@ -23,7 +25,7 @@ const {
       <UBadge
         :color="rekap.sumberGuru === 'sptjm' ? 'success' : 'neutral'"
         variant="subtle"
-        :label="`${rekap.guru.length} GTK (${rekap.sumberGuru === 'sptjm' ? 'SPTJM' : 'Profil/Excel'})`"
+        :label="`${rekap.guru.length} GTK (${labelSumberGuru})`"
       />
     </div>
   </template>
@@ -204,6 +206,16 @@ const {
             icon="i-lucide-pencil"
             aria-label="Edit GTK"
             @click="bukaEditGuru(g)"
+          />
+          <UButton
+            v-if="g.sumber === 'manual'"
+            size="xs"
+            color="error"
+            variant="ghost"
+            icon="i-lucide-trash-2"
+            aria-label="Hapus guru dari Daftar 1"
+            title="Guru ini berasal dari Excel dan tidak ada di SPTJM/Profil"
+            @click="hapusGuruExcel(g)"
           />
         </td>
       </tr>

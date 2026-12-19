@@ -49,6 +49,8 @@ export interface SptjmPesertaDidik {
 }
 
 export interface DataDapodikSptjm {
+  /** Asal data; kosong = PDF SPTJM. Untuk Web Service, `tanggalSptjm` berisi tanggal penarikan. */
+  sumber?: 'web-service'
   tanggalSptjm: string
   importedAt: string
   bentukPendidikan: string
@@ -153,13 +155,28 @@ function joinCellSpans(spans: PdfSpan[], numericOnly = false): string {
   return numericOnly ? joined.replace(/\s+/g, '').trim() : joined.replace(/\s+/g, ' ').trim()
 }
 
-function titleCase(s: string): string {
+export function titleCase(s: string): string {
   return s
     .toLowerCase()
     .split(/\s+/)
     .filter(Boolean)
     .map(w => (/^(ii|iii|iv|vi|vii|viii|ix|sd|sdn|pns|pppk|uptd)$/i.test(w) ? w.toUpperCase() : w.charAt(0).toUpperCase() + w.slice(1)))
     .join(' ')
+}
+
+/** Daftar GTK Profil dari data GTK Dapodik. */
+export function gtkProfilDari(gtkDetail: SptjmGtk[]): Gtk[] {
+  return gtkDetail.map(g => ({
+    nama: g.nama === g.nama.toUpperCase() ? titleCase(g.nama) : g.nama,
+    nip: g.nip || '-',
+    nuptk: g.nuptk || '-',
+    jk: g.jk,
+    jabatan: g.jenis.toLowerCase().includes('kepala')
+      ? 'Kepala Sekolah'
+      : g.waliKelas
+        ? `Guru ${g.waliKelas}`
+        : g.jenis || 'Guru Kelas',
+  }))
 }
 
 export async function parseSptjmPdf(input: ArrayBuffer | Uint8Array): Promise<{ profilPatch: Partial<Profil>, dapodik: DataDapodikSptjm }> {
@@ -421,17 +438,7 @@ export async function parseSptjmPdf(input: ArrayBuffer | Uint8Array): Promise<{ 
     if (r) g.waliKelas = r.nama
   }
 
-  const gtkList: Gtk[] = gtkDetail.map(g => ({
-    nama: g.nama === g.nama.toUpperCase() ? titleCase(g.nama) : g.nama,
-    nip: g.nip || '-',
-    nuptk: g.nuptk || '-',
-    jk: g.jk,
-    jabatan: g.jenis.toLowerCase().includes('kepala')
-      ? 'Kepala Sekolah'
-      : g.waliKelas
-        ? `Guru ${g.waliKelas}`
-        : g.jenis || 'Guru Kelas',
-  }))
+  const gtkList = gtkProfilDari(gtkDetail)
 
   const rawSekolah = lamp1Map['Nama Sekolah'] || sekolah
   const normSekolah = rawSekolah.replace(/^SD\s+NEGERI\b/i, 'SEKOLAH DASAR NEGERI')

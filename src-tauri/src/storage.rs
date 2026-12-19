@@ -3,6 +3,7 @@
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::time::{Duration, SystemTime};
 
 use chrono::{DateTime, Local, Utc};
@@ -12,6 +13,9 @@ use serde_json::Value;
 use crate::safety::check_backup_file;
 
 const MAX_BACKUPS: usize = 20;
+const FOLDER_DATA: &str = "nidata";
+/// Folder data saat aplikasi masih bernama Ceklis SD (sampai v1.4.0).
+const FOLDER_DATA_LAMA: &str = "ceklis-sd";
 
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase")]
@@ -49,7 +53,39 @@ pub fn default_data_dir() -> Result<PathBuf, String> {
     let base = std::env::var_os("APPDATA")
         .or_else(|| std::env::var_os("LOCALAPPDATA"))
         .ok_or_else(|| "Variabel lingkungan APPDATA tidak ditemukan.".to_string())?;
-    Ok(PathBuf::from(base).join("ceklis-sd"))
+    let base = PathBuf::from(base);
+    let dir = base.join(FOLDER_DATA);
+    // Diperiksa sekali per sesi, sebelum perintah pertama menyentuh database.
+    static PINDAH: OnceLock<Result<(), String>> = OnceLock::new();
+    PINDAH
+        .get_or_init(|| salin_data_lama(&base.join(FOLDER_DATA_LAMA), &dir))
+        .clone()?;
+    Ok(dir)
+}
+
+/// Salin data dari nama lama (Ceklis SD) ke folder NIDATA bila folder NIDATA belum punya database.
+///
+/// Folder lama tidak diubah. Bila penyalinan gagal, hasilnya galat (bukan database kosong),
+/// supaya data lama tidak tampak hilang. `database.json` disalin terakhir: selama file itu belum
+/// ada, penyalinan diulang saat aplikasi dibuka lagi.
+fn salin_data_lama(lama: &Path, baru: &Path) -> Result<(), String> {
+    if db_file(baru).exists() || !db_file(lama).exists() {
+        return Ok(());
+    }
+    let gagal =
+        |e: io::Error| format!("Gagal menyalin data Ceklis SD dari {}: {e}", lama.display());
+    let tujuan = backups_dir(baru);
+    fs::create_dir_all(&tujuan).map_err(gagal)?;
+    if backups_dir(lama).exists() {
+        for entri in fs::read_dir(backups_dir(lama)).map_err(gagal)? {
+            let entri = entri.map_err(gagal)?;
+            if entri.path().is_file() {
+                fs::copy(entri.path(), tujuan.join(entri.file_name())).map_err(gagal)?;
+            }
+        }
+    }
+    let isi = fs::read(db_file(lama)).map_err(gagal)?;
+    write_atomic(&db_file(baru), &isi)
 }
 
 pub fn db_file(dir: &Path) -> PathBuf {
@@ -352,6 +388,33 @@ pub fn verify_and_apply_envelope(dir: &Path, envelope: &SyncEnvelope) -> Result<
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn data_ceklis_sd_disalin_sekali_tanpa_mengubah_aslinya() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (lama, baru) = (tmp.path().join("ceklis-sd"), tmp.path().join("nidata"));
+
+        // Pengguna baru: tidak ada yang disalin.
+        salin_data_lama(&lama, &baru).unwrap();
+        assert!(!baru.exists());
+
+        save_db_to(
+            &lama,
+            &json!({ "profil": { "sekolah": "SD Negeri Contoh 1" } }),
+        )
+        .unwrap();
+        create_backup_in(&lama, Some("harian")).unwrap();
+        salin_data_lama(&lama, &baru).unwrap();
+        assert_eq!(load_db_from(&baru).unwrap(), load_db_from(&lama).unwrap());
+        assert_eq!(list_backups_in(&baru).unwrap().len(), 1);
+        assert_eq!(list_backups_in(&lama).unwrap().len(), 1);
+
+        // Data NIDATA yang sudah ada tidak boleh tertimpa data lama.
+        let isi_baru = json!({ "profil": { "sekolah": "SD Negeri Contoh 2" } });
+        save_db_to(&baru, &isi_baru).unwrap();
+        salin_data_lama(&lama, &baru).unwrap();
+        assert_eq!(load_db_from(&baru).unwrap().unwrap(), isi_baru);
+    }
 
     #[test]
     fn simpan_muat_dan_status_atomik() {

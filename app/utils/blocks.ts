@@ -54,7 +54,7 @@ export function parseBold(text: string): { text: string, bold: boolean }[] {
     s.startsWith('**') ? { text: s.slice(2, -2), bold: true } : { text: s, bold: false })
 }
 
-const POLA_ANGKA = /^-?(Rp\s?)?[\d.,]+(\s*\(\d+([.,]\d+)?%\))?$/i
+const POLA_ANGKA = /^-?(Rp\s?)?(?=.*\d)[\d.,]+(\s*\(\d+([.,]\d+)?%\))?$/i
 const KOLOM_TENGAH = /^(no\.?|jml|jtm|jumlah jam|satuan|l\/p|jk|%|kondisi|waktu)$/i
 
 /**

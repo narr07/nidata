@@ -3,7 +3,7 @@ const { data: daftar, status } = useSemuaRilis()
 
 useSeoMeta({
   title: 'Catatan Rilis',
-  description: 'Perubahan di setiap versi Ceklis SD, langsung dari GitHub Releases.'
+  description: 'Perubahan di setiap versi NIDATA, langsung dari GitHub Releases.'
 })
 
 const installerDari = (r: RilisGithub) => r.assets.filter(a => /\.(exe|msi)$/i.test(a.name))
@@ -14,7 +14,7 @@ const denganChecksum = (r: RilisGithub) => installerDari(r).filter(a => sha256As
   <UContainer>
     <UPageHeader
       title="Catatan Rilis"
-      description="Perubahan di setiap versi Ceklis SD, diambil langsung dari GitHub Releases."
+      description="Perubahan di setiap versi NIDATA, diambil langsung dari GitHub Releases."
       class="py-12"
     >
       <template #links>

@@ -72,8 +72,7 @@ pub fn enkripsi(isi: &[u8], sandi: &str) -> Result<Vec<u8>, String> {
 pub fn dekripsi(berkas: &[u8], sandi: &str) -> Result<Vec<u8>, String> {
     if berkas.len() < PANJANG_HEADER + 16 || &berkas[..MAGIC.len()] != MAGIC {
         return Err(
-            "Berkas di Google Drive bukan database Ceklis SD terenkripsi yang dikenali."
-                .to_string(),
+            "Berkas di Google Drive bukan database NIDATA terenkripsi yang dikenali.".to_string(),
         );
     }
     let (header, ct) = berkas.split_at(PANJANG_HEADER);

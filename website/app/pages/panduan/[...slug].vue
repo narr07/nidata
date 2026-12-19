@@ -17,7 +17,7 @@ const { data: surround } = await useAsyncData(`${routePath.value}-surround`, () 
 
 useSeoMeta({
   title: page.value.title,
-  ogTitle: `${page.value.title} · Panduan Ceklis SD`,
+  ogTitle: `${page.value.title} · Panduan NIDATA`,
   description: page.value.description,
   ogDescription: page.value.description
 })

@@ -2,6 +2,7 @@
 // Modal edit sarpras, guru, tambah siswa, dan reset Daftar 1. State & aksi dibagi dengan halaman lewat pakaiDaftar1Halaman().
 const {
   daftar1,
+  guruEditKey,
   sarprasModalOpen,
   guruModalOpen,
   tambahSiswaModalOpen,
@@ -172,7 +173,7 @@ const {
       <UFormField label="Tanggal Lahir (DD-MM-YYYY)">
         <UInput
           v-model="guruForm.tglLahir"
-          :disabled="rekap.sumberGuru === 'sptjm' && Boolean(guruForm.tglLahir)"
+          :disabled="rekap.guru.find(g => g.key === guruEditKey)?.sumber === 'sptjm' && Boolean(guruForm.tglLahir)"
         />
       </UFormField>
       <UFormField label="Agama">

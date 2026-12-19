@@ -9,6 +9,7 @@ const bersihkan = ref(true)
 const menerapkan = ref(false)
 
 const r = computed(() => tertunda.value?.ringkasan ?? null)
+const asal = computed(() => tertunda.value?.dataBaru.sumber ? 'Dapodik' : 'SPTJM')
 const lulus = computed(() => r.value?.siswaKeluar.filter(s => s.lulus) ?? [])
 const keluarLain = computed(() => r.value?.siswaKeluar.filter(s => !s.lulus) ?? [])
 const rincianMasuk = computed(() =>
@@ -46,8 +47,8 @@ async function terapkan() {
 <template>
   <UModal
     :open="!!tertunda"
-    :title="tertunda?.ringkasan ? 'Perbarui data dari SPTJM baru' : 'SPTJM dari sekolah lain'"
-    :description="tertunda?.ringkasan ? `SPTJM ${tertunda.ringkasan.tanggalLama || '-'} → ${tertunda.ringkasan.tanggalBaru || '-'}` : undefined"
+    :title="tertunda?.ringkasan ? `Perbarui data dari ${asal}` : `${asal} dari sekolah lain`"
+    :description="tertunda?.ringkasan ? `Data ${tertunda.ringkasan.tanggalLama || '-'} → ${tertunda.ringkasan.tanggalBaru || '-'}` : undefined"
     :ui="{ content: 'sm:max-w-2xl' }"
     @update:open="v => { if (!v) batalPembaruan() }"
   >
@@ -57,7 +58,7 @@ async function terapkan() {
           color="warning"
           variant="subtle"
           icon="i-lucide-triangle-alert"
-          :title="`SPTJM ini milik NPSN ${tertunda.npsnBaru}, bukan ${tertunda.npsnLama}`"
+          :title="`${asal} ini milik NPSN ${tertunda.npsnBaru}, bukan ${tertunda.npsnLama}`"
           description="Bila diterapkan, identitas sekolah, GTK, rombel, dan peserta didik di Profil diganti dengan data sekolah tersebut. Gelar dan TMT GTK tidak dibawa."
         />
       </div>
@@ -117,7 +118,8 @@ async function terapkan() {
 
         <ul class="list-disc space-y-1 pl-5 text-xs text-muted">
           <li>Gelar dan TMT GTK yang sudah diisi di Profil tetap dipertahankan.</li>
-          <li>Jumlah siswa per rombel di Daftar 1 dan SK Beban Mengajar mengikuti SPTJM baru.</li>
+          <li>Jumlah siswa per rombel di Daftar 1 dan SK Beban Mengajar mengikuti data baru.</li>
+          <li v-if="tertunda?.tambahan">Agama, BB/TB, dan biodata guru hanya mengisi kolom Daftar 1 yang masih kosong. Kop surat tidak diubah.</li>
           <li>Setelah ini, periksa wali kelas dan tugas guru di SK Beban Mengajar, serta periode tahun ajaran.</li>
           <li>Di aplikasi desktop, backup lokal dibuat otomatis sebelum data diperbarui.</li>
         </ul>

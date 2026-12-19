@@ -34,13 +34,15 @@ const URL_API: &str = "https://www.googleapis.com/drive/v3";
 const URL_UPLOAD: &str = "https://www.googleapis.com/upload/drive/v3/files";
 const URL_FOLDER_WEB: &str = "https://drive.google.com/drive/folders/";
 
-const LAYANAN_KREDENSIAL: &str = "Ceklis SD";
+const LAYANAN_KREDENSIAL: &str = "NIDATA";
+/// Nama layanan sampai v1.4.0; masih dibaca supaya akun Drive tetap tersambung setelah ganti nama.
+const LAYANAN_KREDENSIAL_LAMA: &str = "Ceklis SD";
 const KUNCI_AKUN: &str = "google-drive-akun";
 const KUNCI_SANDI: &str = "google-drive-sandi";
 
 const MIME_FOLDER: &str = "application/vnd.google-apps.folder";
 const MIME_DATABASE: &str = "application/octet-stream";
-const FOLDER_UTAMA: &str = "Ceklis SD";
+const FOLDER_UTAMA: &str = "NIDATA";
 const FOLDER_DOKUMEN: &str = "Dokumen";
 const KOLOM_BERKAS: &str = "id,name,version,modifiedTime,webViewLink";
 
@@ -107,30 +109,36 @@ struct ResponsToken {
 
 /* ── Kredensial lokal (Windows Credential Manager) ── */
 
-fn entri(kunci: &str) -> Result<keyring::Entry, String> {
-    keyring::Entry::new(LAYANAN_KREDENSIAL, kunci)
+fn entri(layanan: &str, kunci: &str) -> Result<keyring::Entry, String> {
+    keyring::Entry::new(layanan, kunci)
         .map_err(|e| format!("Credential Manager Windows tidak bisa dibuka: {e}"))
 }
 
-fn baca_rahasia(kunci: &str) -> Result<Option<String>, String> {
-    match entri(kunci)?.get_password() {
-        Ok(s) => Ok(Some(s)),
-        Err(keyring::Error::NoEntry) => Ok(None),
-        Err(e) => Err(format!("Gagal membaca Credential Manager: {e}")),
+pub(crate) fn baca_rahasia(kunci: &str) -> Result<Option<String>, String> {
+    for layanan in [LAYANAN_KREDENSIAL, LAYANAN_KREDENSIAL_LAMA] {
+        match entri(layanan, kunci)?.get_password() {
+            Ok(s) => return Ok(Some(s)),
+            Err(keyring::Error::NoEntry) => {}
+            Err(e) => return Err(format!("Gagal membaca Credential Manager: {e}")),
+        }
     }
+    Ok(None)
 }
 
-fn simpan_rahasia(kunci: &str, nilai: &str) -> Result<(), String> {
-    entri(kunci)?
+pub(crate) fn simpan_rahasia(kunci: &str, nilai: &str) -> Result<(), String> {
+    entri(LAYANAN_KREDENSIAL, kunci)?
         .set_password(nilai)
         .map_err(|e| format!("Gagal menyimpan ke Credential Manager: {e}"))
 }
 
-fn hapus_rahasia(kunci: &str) -> Result<(), String> {
-    match entri(kunci)?.delete_credential() {
-        Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
-        Err(e) => Err(format!("Gagal menghapus dari Credential Manager: {e}")),
+pub(crate) fn hapus_rahasia(kunci: &str) -> Result<(), String> {
+    for layanan in [LAYANAN_KREDENSIAL, LAYANAN_KREDENSIAL_LAMA] {
+        match entri(layanan, kunci)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => {}
+            Err(e) => return Err(format!("Gagal menghapus dari Credential Manager: {e}")),
+        }
     }
+    Ok(())
 }
 
 fn baca_akun() -> Result<Option<AkunTersimpan>, String> {
@@ -144,7 +152,7 @@ fn kosongkan_token_akses() {
 fn kredensial_aplikasi() -> Result<(&'static str, &'static str), String> {
     match (CLIENT_ID, CLIENT_SECRET) {
         (Some(id), Some(rahasia)) if !id.is_empty() => Ok((id, rahasia)),
-        _ => Err("Fitur Google Drive tidak tersedia di build ini. Pakai installer resmi dari ceklis.permadi.dev.".to_string()),
+        _ => Err("Fitur Google Drive tidak tersedia di build ini. Pakai installer resmi dari nidata.permadi.dev.".to_string()),
     }
 }
 
@@ -202,7 +210,7 @@ fn klien() -> &'static reqwest::Client {
         reqwest::Client::builder()
             .timeout(Duration::from_secs(120))
             .connect_timeout(Duration::from_secs(20))
-            .user_agent(concat!("CeklisSD/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("NIDATA/", env!("CARGO_PKG_VERSION")))
             .build()
             .expect("klien HTTP gagal dibuat")
     })
@@ -259,7 +267,7 @@ async fn kirim_json(rb: RequestBuilder) -> Result<Value, String> {
 
 /* ── Login OAuth ── */
 
-const HALAMAN_SELESAI: &str = r#"<!doctype html><html lang="id"><meta charset="utf-8"><title>Ceklis SD</title>
+const HALAMAN_SELESAI: &str = r#"<!doctype html><html lang="id"><meta charset="utf-8"><title>NIDATA</title>
 <body style="font-family:system-ui,sans-serif;display:grid;place-items:center;height:90vh;color:#13232b">
 <div style="text-align:center;max-width:28rem"><h2 style="color:#0e6e66">JUDUL</h2><p>PESAN</p></div></body></html>"#;
 
@@ -318,7 +326,7 @@ fn tangani_koneksi(mut stream: TcpStream, state: &str) -> Option<Result<String, 
             &mut stream,
             "400 Bad Request",
             "Login tidak valid",
-            "Silakan ulangi dari aplikasi Ceklis SD.",
+            "Silakan ulangi dari aplikasi NIDATA.",
         );
         return Some(Err(
             "Balasan login Google tidak cocok dengan permintaan (state berbeda). Coba lagi."
@@ -330,7 +338,7 @@ fn tangani_koneksi(mut stream: TcpStream, state: &str) -> Option<Result<String, 
             &mut stream,
             "200 OK",
             "Login dibatalkan",
-            "Anda bisa menutup tab ini dan kembali ke Ceklis SD.",
+            "Anda bisa menutup tab ini dan kembali ke NIDATA.",
         );
         return Some(Err(if galat == "access_denied" {
             "Izin Google Drive tidak diberikan.".to_string()
@@ -342,7 +350,7 @@ fn tangani_koneksi(mut stream: TcpStream, state: &str) -> Option<Result<String, 
         &mut stream,
         "200 OK",
         "Google Drive terhubung",
-        "Tab ini boleh ditutup. Silakan kembali ke aplikasi Ceklis SD.",
+        "Tab ini boleh ditutup. Silakan kembali ke aplikasi NIDATA.",
     );
     ambil("code").map(Ok)
 }
@@ -584,7 +592,7 @@ async fn buat_folder(
     id_dari(&v)
 }
 
-/// Folder utama "Ceklis SD" dikenali lewat appProperties, jadi tetap ditemukan walau dipindah/diganti nama.
+/// Folder utama "NIDATA" dikenali lewat appProperties, jadi tetap ditemukan walau dipindah/diganti nama.
 async fn folder_utama() -> Result<String, String> {
     let q = format!(
         "mimeType = '{MIME_FOLDER}' and appProperties has {{ key='ceklis' and value='utama' }} and trashed = false"
@@ -655,7 +663,7 @@ async fn unggah(
     .await
 }
 
-/// Simpan dokumen ke `Ceklis SD/Dokumen/<folder>/<nama>.<ekstensi>`. Berkas bernama sama diperbarui.
+/// Simpan dokumen ke `NIDATA/Dokumen/<folder>/<nama>.<ekstensi>`. Berkas bernama sama diperbarui.
 pub async fn simpan_dokumen(
     nama: &str,
     ekstensi: &str,
@@ -750,7 +758,7 @@ pub async fn kirim_database(
     let utama = folder_utama().await?;
     let lama_id = lama.as_ref().map(id_dari).transpose()?;
     let v = unggah(
-        &format!("Database Ceklis SD {npsn}.ceklis"),
+        &format!("Database NIDATA {npsn}.ceklis"),
         MIME_DATABASE,
         isi,
         &utama,

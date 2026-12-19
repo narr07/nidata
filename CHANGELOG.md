@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.5.0
+- **Menu lebih ringkas**: dikelompokkan menjadi Checklist dan Buat dokumen, tanpa submenu. Angka hanya tampil untuk progres checklist. Halaman Profil dibuka per bagian.
+- **Tarik data dari Web Service Dapodik**: profil, guru, rombel, siswa, agama, dan BB/TB diambil langsung dari aplikasi Dapodik di jaringan sekolah. Perubahan ditampilkan dulu dan backup dibuat sebelum diterapkan. Sarpras dan rekening BOS tetap dari SPTJM karena tidak tersedia di Web Service.
+- **Pembaruan dari dalam aplikasi**: NIDATA memeriksa versi baru saat dibuka, lalu memasangnya setelah Anda setuju. Backup dibuat lebih dulu. Pemeriksaan manual ada di nomor versi di bawah menu.
+- **Alamat situs baru**: nidata.permadi.dev.
+- Judul kolom pada isian susunan SK kini selalu terlihat, dan peringatan profil hanya muncul bila dokumennya memang memakai nama bendahara atau ketua komite.
+- **40 template SK baru untuk SD** di Pustaka Template: pembina ekskul, Pramuka, UKS, perpustakaan, wali kelas, guru piket, panitia TKA, SPMB, MPLS, asesmen, komite, kelulusan, dan lainnya. Ada saringan menurut bidang, dan beberapa item checklist kini langsung membuka SK yang sesuai.
+- **Nama tinggal dipilih**: guru dan murid diambil dari data yang sama dengan Daftar 1, lalu NIP, jabatan, dan kelas ikut terisi. Nama di luar daftar tetap bisa diketik.
+- TPPK sudah berakhir menurut Permendikdasmen 6/2026, jadi tersedia SK Tim Budaya Sekolah Aman dan Nyaman sebagai gantinya.
+- **Daftar 1 bisa diisi dari Excel Dapodik**: unduhan *Daftar Peserta Didik* (.xlsx) langsung mengisi siswa, kelas, tanggal lahir, NISN, dan agama. BB/TB Dapodik hanya mengisi yang kosong, dan angka yang tidak wajar dilewati.
+- **Impor file Daftar 1** kini membaca BB/TB, guru (termasuk yang tidak ada di SPTJM), hari efektif, dan sarpras dengan benar. Sebelumnya BB/TB dari file sekolah tidak tampil, dan daftar siswa tidak berubah bila SPTJM sudah diimpor.
+- Perubahan ditampilkan dulu sebelum diterapkan, dengan peringatan bila file milik sekolah lain atau data gurunya berbeda dari SPTJM. Di desktop, backup dibuat sebelum impor.
+- Pilihan **Sumber Data Siswa** untuk berpindah antara SPTJM dan Excel.
+- Agama yang belum diketahui kini diberi peringatan, tidak lagi dianggap Islam diam-diam.
+- Perbaikan: rombel seperti "3A" tidak lagi terbaca kelas 1.
+- **Nama baru: NIDATA** (sebelumnya Ceklis SD), sekeluarga dengan NILUJI dan NILAPOR. Logo dan ikon ikut diganti.
+- Saat pertama dibuka, database dan backup dari `%APPDATA%\ceklis-sd` disalin ke `%APPDATA%\nidata`. Folder lama tidak diubah atau dihapus. Akun Google Drive yang sudah terhubung tetap dikenali.
+- Windows menganggap NIDATA sebagai aplikasi baru. Setelah memastikan data sudah lengkap di NIDATA, hapus instalan Ceklis SD supaya tidak mengisi data di dua tempat.
+- Pengaturan sinkronisasi server perlu diisi ulang karena disimpan per aplikasi.
+- Penanda teknis lama (`CEKLIS01`, `ceklis:`, `.ceklis`, `/api/ceklis`, `CEKLIS_GOOGLE_*`) sengaja dipertahankan supaya data, berkas Drive, dan server yang sudah ada tetap terbaca.
+
 ## 1.4.0
 - **Simpan PDF** di template dokumen, SK Beban Mengajar & Jadwal, dan Daftar 1. Di aplikasi desktop, PDF dibuat langsung oleh WebView2 (`Page.printToPDF`) sehingga sama dengan pratinjau, termasuk halaman lanskap Lampiran I–II dan margin seperti file .docx; lokasi simpan dipilih lewat dialog Windows. Di peramban, tombol membuka dialog cetak ("Simpan sebagai PDF").
 - **Google Drive sekolah** (Profil → Database): hubungkan akun Google sekolah lewat browser (OAuth loopback + PKCE, izin hanya `drive.file`). Token tersimpan di Windows Credential Manager. Tombol **Simpan ke Drive** di template dokumen, SK Beban Mengajar & Jadwal, dan Daftar 1 menyimpan PDF/Word/Excel ke `Ceklis SD/Dokumen/<periode>`; berkas bernama sama diperbarui, tidak digandakan.

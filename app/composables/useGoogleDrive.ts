@@ -8,7 +8,7 @@ export function folderPeriodeDrive(ta: string, semester: string) {
 
 /**
  * Google Drive milik sekolah (khusus aplikasi desktop): status sambungan bersama dan
- * penyimpanan dokumen ke folder `Ceklis SD/Dokumen/<folder>` di Drive.
+ * penyimpanan dokumen ke folder `NIDATA/Dokumen/<folder>` di Drive.
  */
 export function useGoogleDrive() {
   const backend = useDesktopBackend()
@@ -33,7 +33,7 @@ export function useGoogleDrive() {
   function beritahu(h: HasilUnggahDrive, folder: string) {
     toast.add({
       title: h.diperbarui ? 'Berkas di Google Drive diperbarui' : 'Tersimpan di Google Drive',
-      description: `Ceklis SD/Dokumen/${folder ? `${folder}/` : ''}${h.nama}`,
+      description: `NIDATA/Dokumen/${folder ? `${folder}/` : ''}${h.nama}`,
       color: 'success',
       icon: 'i-lucide-cloud-check',
     })

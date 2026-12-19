@@ -41,11 +41,11 @@ export default defineNuxtConfig({
   app: {
     head: {
       htmlAttrs: { lang: 'id' },
-      title: 'Ceklis SD: Checklist & Template Administrasi Sekolah Dasar',
+      title: 'NIDATA: Checklist & Template Administrasi Sekolah Dasar',
       meta: [
         { name: 'description', content: 'Checklist awal semester & tahun ajaran serta generator dokumen untuk operator, kepala sekolah, dan bendahara SD.' },
         { name: 'theme-color', content: '#0E6E66' },
-        { property: 'og:title', content: 'Ceklis SD' },
+        { property: 'og:title', content: 'NIDATA' },
         { property: 'og:description', content: 'Checklist & template administrasi untuk operator, kepala sekolah, dan bendahara SD.' },
         { property: 'og:image', content: '/og-image.png' },
         { name: 'twitter:card', content: 'summary_large_image' },

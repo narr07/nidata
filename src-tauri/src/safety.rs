@@ -254,14 +254,14 @@ mod tests {
 
     #[test]
     fn backup_file_valid_diterima() {
-        let dir = Path::new(r"C:\Users\Guru\AppData\Roaming\ceklis-sd\backups");
+        let dir = Path::new(r"C:\Users\Guru\AppData\Roaming\nidata\backups");
         let res = check_backup_file(dir, "backup-20261115-183000.json");
         assert!(res.is_ok());
     }
 
     #[test]
     fn backup_file_traversal_dan_pola_salah_ditolak() {
-        let dir = Path::new(r"C:\Users\Guru\AppData\Roaming\ceklis-sd\backups");
+        let dir = Path::new(r"C:\Users\Guru\AppData\Roaming\nidata\backups");
         assert!(check_backup_file(dir, r"..\database.json").is_err());
         assert!(check_backup_file(dir, "backup-2026/evil.json").is_err());
         assert!(check_backup_file(dir, "database.json").is_err());
@@ -271,7 +271,7 @@ mod tests {
 
     #[test]
     fn user_json_path_valid_diterima() {
-        let p = Path::new(r"C:\Users\Guru\Documents\ceklis-sd-backup.json");
+        let p = Path::new(r"C:\Users\Guru\Documents\nidata-backup.json");
         assert!(check_user_json_path(p).is_ok());
     }
 

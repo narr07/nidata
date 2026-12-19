@@ -20,7 +20,7 @@ const items = computed(() => [
       <NuxtLink
         to="/"
         class="-ms-1 rounded-md p-1 outline-primary/25 focus-visible:outline-3"
-        aria-label="Ceklis SD, ke beranda"
+        aria-label="NIDATA, ke beranda"
       >
         <AppLogo class="h-7 shrink-0" />
       </NuxtLink>

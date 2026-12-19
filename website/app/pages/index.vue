@@ -3,7 +3,7 @@ const { data: page } = await useAsyncData('index', () => queryCollection('index'
 
 useSeoMeta({
   title: '',
-  ogTitle: 'Ceklis SD: Checklist & template administrasi SD',
+  ogTitle: 'NIDATA: Checklist & template administrasi SD',
   description: page.value?.description,
   ogDescription: page.value?.description
 })

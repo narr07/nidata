@@ -1,7 +1,10 @@
-import type { Block, Sign } from '~/utils/blocks'
+import type { Block } from '~/utils/blocks'
 import type { Profil } from '~/utils/profil'
 import type { Peran } from '~/data/checklists'
-import { namaSekolahPendek } from '~/utils/profil'
+import type { BidangSk } from './skSekolah'
+import { skSekolah } from './skSekolah'
+import { orang } from '~/utils/pilihanOrang'
+import { S, TITIK, angka, baris, bendahara, isi, kepsek, kolom, komite, mengingatUmum, sk, tempatTgl } from './skKerangka'
 import { bulanRomawi, hariTgl, rupiah, tahun, tahunAjaranSekarang, terbilang, tglPanjang, tglTerbilang } from '~/utils/tanggal'
 
 export type FieldType = 'text' | 'date' | 'textarea' | 'number'
@@ -11,6 +14,10 @@ export interface Field {
   type?: FieldType
   default?: string | ((p: Profil) => string)
   hint?: string
+  /** Isian berbentuk baris "A|B|C" dengan judul kolom ini. */
+  kolom?: string[]
+  /** Nama dipilih dari data guru atau murid. */
+  orang?: 'guru' | 'murid'
 }
 export type Values = Record<string, string>
 
@@ -18,6 +25,8 @@ export interface Template {
   id: string
   judul: string
   kategori: 'RKAS' | 'SK' | 'Dapodik' | 'Keuangan' | 'Pengadaan'
+  /** Kelompok SK di halaman Template Dokumen. */
+  bidang?: BidangSk
   peran: Peran[]
   deskripsi: string
   fields: Field[]
@@ -30,45 +39,6 @@ export interface Paket {
   deskripsi: string
   isi: string[]
   fields: Field[]
-}
-
-/* ───────────── helper ───────────── */
-const TITIK = '..............................'
-const isi = (s?: string) => (s && s.trim()) ? s.trim() : TITIK
-const baris = (s?: string) => (s || '').split('\n').map(x => x.trim()).filter(Boolean)
-const kolom = (s?: string) => baris(s).map(r => r.split('|').map(c => c.trim()))
-const angka = (s?: string) => Number(String(s || '0').replace(/[^\d-]/g, '')) || 0
-const S = (p: Profil) => namaSekolahPendek(p)
-
-function kepsek(p: Profil, atas?: string, pre = ''): Sign {
-  return { atas, jabatan: `${pre}Kepala ${S(p)}`, nama: p.kepsek, nip: p.nipKepsek }
-}
-function bendahara(p: Profil, atas?: string, pre = ''): Sign {
-  return { atas, jabatan: `${pre}Bendahara BOSP`, nama: isi(p.bendahara), nip: p.nipBendahara || TITIK }
-}
-function komite(p: Profil, nama?: string, pre = ''): Sign {
-  return { jabatan: `${pre}Ketua Komite Sekolah`, nama: isi(nama || p.komite) }
-}
-const tempatTgl = (p: Profil, iso: string) => `${p.kota}, ${tglPanjang(iso)}`
-
-/** Kerangka Surat Keputusan */
-function sk(p: Profil, o: { nomor: string, tentang: string, menimbang: string[], mengingat: string[], diktum: [string, string][], tgl: string, lampiran?: Block[] }): Block[] {
-  const abc = (xs: string[]) => xs.map((x, i) => `${String.fromCharCode(97 + i)}. ${x}`).join('\n')
-  const num = (xs: string[]) => xs.map((x, i) => `${i + 1}. ${x}`).join('\n')
-  const out: Block[] = [
-    { t: 'kop' },
-    { t: 'title', text: `KEPUTUSAN KEPALA ${p.sekolah}`, sub: `NOMOR: ${o.nomor}` },
-    { t: 'p', text: 'TENTANG', align: 'center', bold: true },
-    { t: 'p', text: o.tentang.toUpperCase(), align: 'center', bold: true },
-    { t: 'p', text: `KEPALA ${p.sekolah},`, align: 'center', bold: true },
-    { t: 'meta', rows: [['Menimbang', abc(o.menimbang)], ['Mengingat', num(o.mengingat)]] },
-    { t: 'p', text: 'MEMUTUSKAN:', align: 'center', bold: true },
-    { t: 'meta', rows: [['Menetapkan', o.tentang.toUpperCase()], ...o.diktum], bold: [0] },
-    { t: 'sign', right: { atas: `Ditetapkan di ${p.kota}\npada tanggal ${tglPanjang(o.tgl)}`, jabatan: `Kepala ${S(p)},`, nama: p.kepsek, nip: p.nipKepsek } },
-    { t: 'p', text: 'Tembusan:\n1. Kepala Dinas Pendidikan Kabupaten ' + p.kabupaten + '\n2. Pengawas Sekolah\n3. Arsip', italic: true },
-  ]
-  if (o.lampiran) out.push({ t: 'break' }, ...o.lampiran)
-  return out
 }
 
 /* ───────────── RKAS (dipakai bersama di paket) ───────────── */
@@ -238,20 +208,15 @@ const rkas: Template[] = [
 ]
 
 /* ───────────── SK ───────────── */
-const mengingatUmum = [
-  'Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional',
-  'Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan sebagaimana telah diubah',
-]
-
 const skTemplates: Template[] = [
   {
-    id: 'sk-tim-bosp', judul: 'SK Tim Pengelola Dana BOSP', kategori: 'SK', peran: ['kepsek'],
+    id: 'sk-tim-bosp', judul: 'SK Tim Pengelola Dana BOSP', kategori: 'SK', bidang: 'Tenaga & Tugas', peran: ['kepsek'],
     deskripsi: 'Penanggung jawab, bendahara, anggota guru, unsur komite & orang tua.',
     fields: [
       { key: 'nomor', label: 'Nomor SK', default: p => `421.2/___/${p.kodeSurat}/I/2026` },
       { key: 'tgl', label: 'Tanggal penetapan', type: 'date', default: '2026-01-02' },
       { key: 'ta', label: 'Tahun anggaran', default: '2026' },
-      { key: 'anggota', label: 'Anggota (Nama|Unsur|Tugas)', type: 'textarea', default: p => `${p.operator}|Guru/Operator|Pendataan Dapodik & publikasi penggunaan dana\n${TITIK}|Guru|Sekretaris, notulensi & administrasi SPJ\n${p.komite || TITIK}|Komite Sekolah|Pertimbangan dan pengawasan penggunaan dana\n${TITIK}|Orang Tua/Wali|Pengawasan dan penyampaian aspirasi orang tua` },
+      { key: 'anggota', label: 'Anggota', type: 'textarea', kolom: ['Nama', 'Unsur', 'Tugas'], orang: 'guru', default: p => `${p.operator}|Guru/Operator|Pendataan Dapodik & publikasi penggunaan dana\n${TITIK}|Guru|Sekretaris, notulensi & administrasi SPJ\n${p.komite || TITIK}|Komite Sekolah|Pertimbangan dan pengawasan penggunaan dana\n${TITIK}|Orang Tua/Wali|Pengawasan dan penyampaian aspirasi orang tua` },
     ],
     build: (p, v) => sk(p, {
       nomor: v.nomor!, tgl: v.tgl!, tentang: `Pembentukan Tim Pengelola Dana Bantuan Operasional Satuan Pendidikan (BOSP) ${S(p)} Tahun Anggaran ${v.ta}`,
@@ -279,13 +244,13 @@ const skTemplates: Template[] = [
     }),
   },
   {
-    id: 'sk-operator', judul: 'SK Penunjukan Operator Dapodik', kategori: 'SK', peran: ['kepsek', 'operator'],
+    id: 'sk-operator', judul: 'SK Penunjukan Operator Dapodik', kategori: 'SK', bidang: 'Tenaga & Tugas', peran: ['kepsek', 'operator'],
     deskripsi: 'Dasar surat tugas operator di laman SDM Data.',
     fields: [
       { key: 'nomor', label: 'Nomor SK', default: p => `421.2/___/${p.kodeSurat}/VII/2026` },
       { key: 'tgl', label: 'Tanggal penetapan', type: 'date', default: '2026-07-13' },
       { key: 'tp', label: 'Tahun pelajaran', default: () => tahunAjaranSekarang() },
-      { key: 'nama', label: 'Nama operator', default: p => p.operator },
+      { key: 'nama', label: 'Nama operator', orang: 'guru', default: p => p.operator },
       { key: 'nip', label: 'NIP/NUPTK operator', default: p => p.nipOperator },
       { key: 'jabatan', label: 'Jabatan pokok', default: 'Guru Kelas' },
     ],
@@ -302,20 +267,20 @@ const skTemplates: Template[] = [
     }),
   },
   {
-    id: 'sk-pembagian-tugas', judul: 'SK Pembagian Tugas Mengajar & Tugas Tambahan', kategori: 'SK', peran: ['kepsek', 'operator'],
+    id: 'sk-pembagian-tugas', judul: 'SK Pembagian Tugas Mengajar & Tugas Tambahan', kategori: 'SK', bidang: 'Tenaga & Tugas', peran: ['kepsek', 'operator'],
     deskripsi: 'Lampiran tabel tugas mengajar dan JTM; dasar entri rombel di Dapodik.',
     fields: [
       { key: 'nomor', label: 'Nomor SK', default: p => `421.2/___/${p.kodeSurat}/VII/2026` },
       { key: 'tgl', label: 'Tanggal penetapan', type: 'date', default: '2026-07-13' },
       { key: 'tp', label: 'Tahun pelajaran', default: () => tahunAjaranSekarang() },
       { key: 'semester', label: 'Semester', default: 'Ganjil' },
-      { key: 'tugas', label: 'Tugas (Nama|NIP|Jabatan|Mengajar|JTM|Tugas tambahan)', type: 'textarea',
-        default: p => p.gtk.map(g => `${g.nama}|${g.nip}|${g.jabatan}|${g.jabatan === 'Kepala Sekolah' ? '-' : '....'}|${g.jabatan === 'Kepala Sekolah' ? '-' : '24'}|${g.jabatan === 'Kepala Sekolah' ? 'Kepala Sekolah' : '-'}`).join('\n') },
+      { key: 'tugas', label: 'Pembagian tugas', type: 'textarea', kolom: ['Nama', 'NIP', 'Jabatan', 'Mengajar', 'JTM', 'Tugas tambahan'], orang: 'guru',
+        default: p => orang(p).guru.map(g => `${g.nama}|${g.nip ?? '-'}|${g.jabatan}|${g.jabatan === 'Kepala Sekolah' ? '-' : g.kelas ?? '....'}|${g.jabatan === 'Kepala Sekolah' ? '-' : '24'}|${g.jabatan === 'Kepala Sekolah' ? 'Kepala Sekolah' : '-'}`).join('\n') },
     ],
     build: (p, v) => sk(p, {
       nomor: v.nomor!, tgl: v.tgl!, tentang: `Pembagian Tugas Mengajar dan Tugas Tambahan Guru ${S(p)} Semester ${v.semester} Tahun Pelajaran ${v.tp}`,
       menimbang: ['bahwa untuk kelancaran proses pembelajaran perlu pembagian tugas mengajar dan tugas tambahan guru;', 'bahwa pembagian tugas tersebut menjadi dasar pengisian pembelajaran di Dapodik dan pemenuhan beban kerja guru.'],
-      mengingat: [...mengingatUmum, 'Peraturan perundang-undangan tentang beban kerja guru yang berlaku'],
+      mengingat: [...mengingatUmum, 'Peraturan Menteri Pendidikan Dasar dan Menengah Nomor 11 Tahun 2025 tentang Pemenuhan Beban Kerja Guru'],
       diktum: [
         ['KESATU', 'Menetapkan pembagian tugas mengajar dan tugas tambahan guru sebagaimana tercantum dalam lampiran keputusan ini.'],
         ['KEDUA', 'Guru melaksanakan tugas dengan penuh tanggung jawab dan melaporkan pelaksanaannya kepada kepala sekolah.'],
@@ -633,7 +598,7 @@ const keuangan: Template[] = [
   },
 ]
 
-export const templates: Template[] = [...rkas, ...skTemplates, ...dapodik, ...keuangan]
+export const templates: Template[] = [...rkas, ...skTemplates, ...skSekolah, ...dapodik, ...keuangan]
 
 export const paket: Paket[] = [
   {

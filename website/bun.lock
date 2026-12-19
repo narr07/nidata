@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "ceklis-sd-website",
+      "name": "nidata-website",
       "dependencies": {
         "@fontsource-variable/plus-jakarta-sans": "5.3.0",
         "@iconify-json/lucide": "1.2.155",

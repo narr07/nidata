@@ -5,13 +5,12 @@ import { namaBergelar, profilMasihContoh } from '~/utils/profil'
 const { profil, reset } = useProfil()
 const toast = useToast()
 
-const seksi = ref<'semua' | 'identitas' | 'gtk' | 'sptjm' | 'database'>('semua')
+const seksi = ref<'identitas' | 'gtk' | 'sptjm' | 'database'>(useRoute().query.bagian === 'dapodik' ? 'sptjm' : 'identitas')
 const seksiItems = [
-  { label: 'Semua Bagian', value: 'semua' },
-  { label: 'Identitas & Kop Surat', value: 'identitas' },
-  { label: 'Data GTK', value: 'gtk' },
-  { label: 'Impor SPTJM Dapodik', value: 'sptjm' },
-  { label: 'Database & Sinkronisasi', value: 'database' },
+  { label: 'Identitas & kop surat', value: 'identitas' },
+  { label: 'Guru & tendik', value: 'gtk' },
+  { label: 'Ambil dari Dapodik', value: 'sptjm' },
+  { label: 'Database & backup', value: 'database' },
 ]
 
 const resetModalOpen = ref(false)
@@ -54,7 +53,7 @@ function jalankanReset() {
 <template>
   <UDashboardPanel id="profil">
     <template #header>
-      <UDashboardNavbar title="Profil & Database Sekolah" :ui="{ right: 'gap-1.5' }">
+      <UDashboardNavbar title="Profil Sekolah" :ui="{ right: 'gap-1.5' }">
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
@@ -91,16 +90,19 @@ function jalankanReset() {
           variant="subtle"
           icon="i-lucide-info"
           title="Profil masih berisi data contoh"
-          description="Nama sekolah, pejabat, dan GTK di bawah ini hanya placeholder. Cara tercepat: unduh PDF SPTJM sekolah Anda dari SP Datadik, lalu impor di bagian Impor SPTJM Dapodik. Bisa juga diisi manual atau dari file database (.json)."
-          :actions="[{ label: 'Impor SPTJM Dapodik', color: 'warning', variant: 'outline', onClick: () => { seksi = 'sptjm' } }]"
+          description="Nama sekolah, pejabat, dan GTK di bawah ini hanya placeholder. Ambil data sekolah Anda lewat Web Service Dapodik atau PDF SPTJM. Bisa juga diisi manual atau dari file database (.json)."
+          :actions="[{ label: 'Ambil dari Dapodik', color: 'warning', variant: 'outline', onClick: () => { seksi = 'sptjm' } }]"
         />
 
-        <GoogleDrivePanel v-if="seksi === 'semua' || seksi === 'database'" />
-        <DatabaseSyncPanel v-if="seksi === 'semua' || seksi === 'database'" />
+        <GoogleDrivePanel v-if="seksi === 'database'" />
+        <DatabaseSyncPanel v-if="seksi === 'database'" />
 
-        <SptjmImportPanel v-if="seksi === 'semua' || seksi === 'sptjm'" />
+        <template v-if="seksi === 'sptjm'">
+          <DapodikWsPanel />
+          <SptjmImportPanel />
+        </template>
 
-        <div v-if="seksi === 'semua' || seksi === 'identitas'" class="grid gap-6 lg:grid-cols-2">
+        <div v-if="seksi === 'identitas'" class="grid gap-6 lg:grid-cols-2">
           <UCard v-for="g in grup" :key="g.judul">
             <template #header>
               <p class="font-semibold">{{ g.judul }}</p>
@@ -120,7 +122,7 @@ function jalankanReset() {
           </UCard>
         </div>
 
-        <UCard v-if="seksi === 'semua' || seksi === 'gtk'">
+        <UCard v-if="seksi === 'gtk'">
           <template #header>
             <div class="flex items-center justify-between gap-2">
               <p class="font-semibold">Guru & tenaga kependidikan ({{ profil.gtk.length }})</p>

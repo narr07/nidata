@@ -110,19 +110,19 @@ export const checklists: Record<Peran, Kelompok[]> = {
     },
     {
       id: 'ks-ta', judul: 'Khusus awal tahun ajaran', fase: 'tahun-ajaran', items: [
-        { id: 'ks-spmb', judul: 'SPMB/PPDB: SK panitia, daya tampung, pengumuman', aplikasi: 'SPMB' },
-        { id: 'ks-mpls', judul: 'Program MPLS ramah anak', },
-        { id: 'ks-kaldik', judul: 'Tetapkan kalender pendidikan sekolah (mengacu kaldik provinsi)' },
-        { id: 'ks-kosp', judul: 'Review Kurikulum Operasional Satuan Pendidikan (KOSP)' },
+        { id: 'ks-spmb', judul: 'SPMB/PPDB: SK panitia, daya tampung, pengumuman', aplikasi: 'SPMB', template: 'sk-panitia-spmb' },
+        { id: 'ks-mpls', judul: 'Program MPLS ramah anak', template: 'sk-panitia-mpls' },
+        { id: 'ks-kaldik', judul: 'Tetapkan kalender pendidikan sekolah (mengacu kaldik provinsi)', template: 'sk-kalender' },
+        { id: 'ks-kosp', judul: 'Review Kurikulum Operasional Satuan Pendidikan (KOSP)', template: 'sk-tim-kurikulum' },
         { id: 'ks-skops', judul: 'Perbarui SK Operator Dapodik', template: 'sk-operator' },
         { id: 'ks-rapor', judul: 'Unduh Rapor Pendidikan terbaru & lakukan PBD (identifikasi–refleksi–benahi)', aplikasi: 'Rapor Pendidikan', dasar: 'rapor' },
-        { id: 'ks-komite', judul: 'Rapat dengan komite & orang tua awal tahun ajaran' },
+        { id: 'ks-komite', judul: 'Rapat dengan komite & orang tua awal tahun ajaran', template: 'sk-komite' },
       ],
     },
     {
       id: 'ks-genap', judul: 'Khusus awal semester genap', fase: 'genap', items: [
         { id: 'ks-penilaian', judul: 'Selesaikan penilaian kinerja periode sebelumnya & sinkron ke e-Kinerja BKN', aplikasi: 'Ruang GTK / e-Kinerja', dasar: 'kinerja' },
-        { id: 'ks-asesmen', judul: 'Rencanakan asesmen akhir & kelulusan kelas 6' },
+        { id: 'ks-asesmen', judul: 'Rencanakan asesmen akhir & kelulusan kelas 6', template: 'sk-panitia-asesmen' },
       ],
     },
     {

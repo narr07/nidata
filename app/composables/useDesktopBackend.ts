@@ -1,4 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { DataWebService } from '~/utils/dapodikWs'
 import { URL_SP_DATADIK } from '~/utils/profil'
 
 export interface StorageStatus {
@@ -10,6 +11,8 @@ export interface StorageStatus {
   checksum: string | null
   backupCount: number
 }
+
+export interface KoneksiDapodik { host: string, port: number, npsn: string, semesterId: string, token: string }
 
 export interface BackupEntry {
   filename: string
@@ -102,6 +105,10 @@ export function useDesktopBackend() {
   const getStorageStatus = () => invoke<StorageStatus>('get_storage_status')
   const loadDatabase = () => invoke<Record<string, unknown> | null>('load_database')
   const saveDatabase = (data: Record<string, unknown>) => invoke<StorageStatus>('save_database', { data })
+  /** Web Service Dapodik; token kosong = pakai yang tersimpan di Credential Manager. */
+  const dapodikTarik = (koneksi: KoneksiDapodik) => invoke<DataWebService>('dapodik_tarik', { koneksi })
+  const dapodikAdaToken = () => invoke<boolean>('dapodik_ada_token')
+  const dapodikLupakanToken = () => invoke('dapodik_lupakan_token')
   const createBackup = () => invoke<BackupEntry>('create_backup')
   const autoBackupIfDue = () => invoke<BackupEntry | null>('auto_backup_if_due')
   const listBackups = () => invoke<BackupEntry[]>('list_backups')
@@ -158,7 +165,7 @@ export function useDesktopBackend() {
     catch (e) { throw galatDrive(e) }
   }
 
-  /** Unggah berkas buatan frontend (.docx/.xlsx) ke `Ceklis SD/Dokumen/<folder>`. */
+  /** Unggah berkas buatan frontend (.docx/.xlsx) ke `NIDATA/Dokumen/<folder>`. */
   async function driveSimpanBerkas(blob: Blob, nama: string, ekstensi: 'docx' | 'xlsx', folder: string) {
     return invoke<HasilUnggahDrive>('drive_simpan_berkas', new Uint8Array(await blob.arrayBuffer()), {
       headers: {
@@ -291,7 +298,7 @@ export function useDesktopBackend() {
     const raw = (body.envelope && typeof body.envelope === 'object' ? body.envelope : body) as Partial<SyncEnvelope>
     if (!raw || typeof raw !== 'object' || !('schemaVersion' in raw) || !raw.data || typeof raw.data !== 'object') {
       // Jangan pernah menulis respons yang tidak dikenali ke database lokal.
-      throw new Error('Respons server bukan paket database Ceklis SD yang valid; data lokal tidak diubah.')
+      throw new Error('Respons server bukan paket database NIDATA yang valid; data lokal tidak diubah.')
     }
     if (String(raw.npsn || '') !== npsn.trim()) {
       throw new Error(`Paket dari server milik NPSN ${raw.npsn || '-'}, bukan ${npsn}; data lokal tidak diubah.`)
@@ -321,6 +328,9 @@ export function useDesktopBackend() {
     getStorageStatus,
     loadDatabase,
     saveDatabase,
+    dapodikTarik,
+    dapodikAdaToken,
+    dapodikLupakanToken,
     createBackup,
     autoBackupIfDue,
     listBackups,

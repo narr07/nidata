@@ -1,11 +1,10 @@
-# DESIGN.md — Brand & Logo Ceklis SD
+# DESIGN.md — Brand & Logo NIDATA
 
 | | |
 |---|---|
-| **Versi** | 1.0, 15 November 2026 |
-| **Berlaku untuk** | Webapp Ceklis SD, ikon aplikasi, kartu media sosial (OG), dan materi sosialisasi |
+| **Versi** | 2.0, 19 Desember 2026 (nama lama: Ceklis SD) |
+| **Berlaku untuk** | Webapp NIDATA, ikon aplikasi, kartu media sosial (OG), dan materi sosialisasi |
 | **File aset** | `public/brand/` (SVG master dan PNG ikon) |
-| **Papan brand** | [`docs/brand-board.png`](docs/brand-board.png) |
 | **Token kode** | `app/assets/css/main.css`, `app/app.config.ts`, `app/components/AppLogo.vue` |
 
 ---
@@ -13,15 +12,14 @@
 ## 1. Inti brand
 
 ### Cerita
-Ceklis SD membantu operator, kepala sekolah, dan bendahara menyelesaikan pekerjaan administrasi yang datang berulang setiap semester. Brand ini meminjam tiga benda yang akrab di setiap SD:
+NIDATA membantu operator, kepala sekolah, dan bendahara menyelesaikan pekerjaan administrasi yang datang berulang setiap semester. Namanya dibaca *ni-da-ta* dan sekeluarga dengan NILUJI (ujian) dan NILAPOR (rapor). Brand ini memakai:
 
 | Benda | Diterjemahkan menjadi |
 |---|---|
-| **Papan klip** tempat daftar hadir dan berkas | Bentuk dasar logo |
+| **Huruf N** yang dipakai NILUJI dan NILAPOR | Bentuk dasar logo |
+| **Tiga titik data** | Data sekolah yang tersusun rapi |
 | **Papan tulis hijau** di kelas | Warna utama *Hijau Papan* |
-| **Seragam merah-putih** siswa SD | Aksen *Merah Seragam* dan label "SD" |
-
-Tanda centang di tengah papan klip berarti satu hal: *pekerjaan ini sudah beres*.
+| **Seragam merah-putih** siswa SD | Aksen *Merah Seragam* |
 
 ### Kepribadian
 
@@ -43,26 +41,15 @@ Tanda centang di tengah papan klip berarti satu hal: *pekerjaan ini sudah beres*
 
 ### 2.1 Anatomi
 
-```
-      ┌──────┐        ← Klip (Merah Seragam #C8102E) dengan lubang
-  ┌───┴──────┴───┐
-  │              │
-  │    ╲    ╱    │    ← Centang putih, goresan 6.5/64, ujung bulat
-  │     ╲  ╱     │
-  │      ╲╱      │    ← Papan (Hijau Papan #0E6E66), radius 14/64
-  └──────────────┘
-```
-
-Dibangun di grid 64 × 64:
+Simbol dibangun di grid 256 × 256, sama dengan NILAPOR:
 
 | Elemen | Ukuran (unit grid) |
 |---|---|
-| Papan | x 6, y 10, 52 × 50, radius 14 |
-| Klip | x 21, y 3, 22 × 13, radius 5 |
-| Lubang klip | lingkaran r 2.6 di (32, 9.5), warna sama dengan papan |
-| Centang | titik 19.5,36.5 → 28.5,45.5 → 45,27; tebal 6.5; cap & join bulat |
+| Kotak | 256 × 256, radius 56, Hijau Papan `#0E6E66` |
+| Huruf N | garis (54.5,70)→(54.5,186), (54.5,70)→(121.5,186), (201.5,70)→(201.5,186); tebal 28; ujung bulat; putih |
+| Titik data | tiga lingkaran r 13 di x 161.5, y 70, 109, 148; `#ADDFD6` |
 
-**Wordmark:** "Ceklis" ditulis dengan Plus Jakarta Sans ExtraBold (800) dan tracking −2%. Kata "SD" berada di dalam *pill* Merah Seragam dengan teks putih, tingginya 62% dari tinggi huruf "Ceklis". Di file SVG master, teks sudah dikonversi ke *outline* sehingga tidak bergantung pada font yang terpasang.
+**Wordmark:** "NIDATA" ditulis kapital dengan Plus Jakarta Sans ExtraBold (800) dan tracking −2%. Di file SVG master, teks sudah dikonversi ke *outline* sehingga tidak bergantung pada font yang terpasang.
 
 ### 2.2 Varian
 
@@ -73,26 +60,25 @@ Dibangun di grid 64 × 64:
 | `logo-mark.svg` | Ruang sangat sempit: avatar, ikon tab |
 | `logo-horizontal-reverse.svg` / `logo-mark-reverse.svg` | Di atas latar Hijau Papan atau foto gelap |
 | `logo-horizontal-mono.svg` / `logo-mark-mono.svg` | Cetak satu warna, stempel, fotokopi |
-| `favicon.svg`, `icon-*.png`, `favicon.ico` | Favicon, ikon PWA, apple-touch-icon. Varian ini tanpa lubang klip dan dengan centang lebih tebal (8.5) agar terbaca di 16 px |
+| `favicon.svg`, `icon-*.png`, `favicon.ico` | Favicon, ikon PWA, apple-touch-icon. Gambarnya sama dengan `logo-mark.svg` |
 | `og-image.svg` / `public/og-image.png` | Pratinjau tautan (WhatsApp, Facebook, X), 1200 × 630 |
 
 Di kode, gunakan komponen `<AppLogo />` dengan `variant="color" | "reverse" | "mono"`. Tambahkan prop `mark` untuk menampilkan simbol saja.
 
 ### 2.3 Ruang kosong & ukuran minimum
-- **Ruang kosong:** di setiap sisi logo, sediakan ruang minimal setinggi **klip** (13/64 tinggi simbol), atau ± ¼ tinggi simbol.
+- **Ruang kosong:** di setiap sisi logo, sediakan ruang minimal ¼ tinggi simbol.
 - **Minimum:** horizontal 96 px / 25 mm, simbol 16 px / 5 mm (gunakan `favicon.svg` di bawah 24 px).
 
 ### 2.4 Yang tidak boleh
 
 | ✗ Jangan | Alasan |
 |---|---|
-| Mengubah warna papan menjadi selain Hijau Papan, putih, atau tinta | Merusak pengenalan brand |
-| Menukar posisi merah dan hijau (papan merah) | Merah pada area besar terbaca sebagai "galat" |
+| Mengubah warna kotak menjadi selain Hijau Papan, putih, atau tinta | Merusak pengenalan brand |
+| Menukar posisi merah dan hijau (kotak merah) | Merah pada area besar terbaca sebagai "galat" |
 | Memiringkan, meregangkan, atau memberi bayangan/gradien | |
-| Menulis ulang "Ceklis" dengan font lain | |
-| Memisahkan pill "SD" dari "Ceklis" atau mewarnainya hijau | |
+| Menulis "NIDATA" dengan font lain atau huruf kecil | |
 | Menaruh logo berwarna di atas latar ramai tanpa panel | Gunakan versi reverse atau panel putih |
-| Memakai logo Tut Wuri Handayani, lambang pemda, atau logo kementerian sebagai bagian logo Ceklis SD | Ceklis SD bukan produk resmi pemerintah. Logo pemda/sekolah hanya muncul di **kop surat dokumen** dan diunggah oleh sekolah sendiri |
+| Memakai logo Tut Wuri Handayani, lambang pemda, atau logo kementerian sebagai bagian logo NIDATA | NIDATA bukan produk resmi pemerintah. Logo pemda/sekolah hanya muncul di **kop surat dokumen** dan diunggah oleh sekolah sendiri |
 
 ---
 
@@ -103,7 +89,7 @@ Di kode, gunakan komponen `<AppLogo />` dengan `variant="color" | "reverse" | "m
 | Nama | Hex | Token | Peran |
 |---|---|---|---|
 | **Hijau Papan** | `#0E6E66` | `papan-700` → `primary` | Warna utama: tombol, tautan, progres, logo |
-| **Merah Seragam** | `#C8102E` | `merah-600` → `secondary` | Aksen brand: pill "SD", klip, garis bawah OG. **Gunakan hemat** |
+| **Merah Seragam** | `#C8102E` | `merah-600` → `secondary` | Aksen brand: garis bawah OG. **Gunakan hemat** |
 | **Tinta** | `#13232B` | `tinta` | Teks judul, logo mono |
 | **Kapur** | `#FBFCFB` | `--ui-bg` (terang) | Latar aplikasi |
 | **Kertas** | `#FFFDF7` | `kertas` | Latar pratinjau dokumen A4 |
@@ -161,7 +147,7 @@ Netral memakai skala **slate** Tailwind.
 
 ## 5. Elemen antarmuka
 
-- **Radius:** 8 px (`--ui-radius: 0.5rem`) untuk kartu dan input; *pill* penuh untuk badge. Radius ini selaras dengan sudut papan klip pada logo.
+- **Radius:** 8 px (`--ui-radius: 0.5rem`) untuk kartu dan input; *pill* penuh untuk badge.
 - **Ikon:** Lucide, garis 2 px, dibundel lokal. Ikon peran: `monitor-cog` (operator), `user-round-check` (kepala sekolah), `wallet` (bendahara).
 - **Centang:** checkbox bulat-kotak memakai Hijau Papan saat aktif; item yang selesai dicoret dan diredupkan. Gerak centang ≤ 150 ms, tanpa animasi berlebihan.
 - **Pola latar:** garis horizontal tipis (opasitas 7%) seperti buku bergaris/papan tulis. Pakai hanya di OG image dan sampul, tidak di layar kerja.
@@ -192,7 +178,7 @@ Netral memakai skala **slate** Tailwind.
 | Favicon | `favicon.svg` + `favicon.ico` 32 px + `apple-touch-icon.png` 180 px |
 | PWA | `site.webmanifest`, `theme_color #0E6E66`, ikon 192 & 512 |
 | Kartu tautan (OG) | `og-image.png` 1200 × 630, latar Hijau Papan, garis bawah Merah Seragam 24 px |
-| Dokumen .docx | **Tanpa logo Ceklis SD.** Kop memakai identitas dan logo sekolah/pemda dari profil karena dokumen itu milik sekolah |
+| Dokumen .docx | **Tanpa logo NIDATA.** Kop memakai identitas dan logo sekolah/pemda dari profil karena dokumen itu milik sekolah |
 | Materi sosialisasi (slide/poster) | Latar Kapur atau Hijau Papan, judul Plus Jakarta Sans 800, logo stacked di sampul |
 
 ---
@@ -205,15 +191,15 @@ Logo dihasilkan dari kode agar konsisten:
 npm run brand   # menjalankan scripts/logo.py → public/brand/*.svg
 ```
 
-Script membaca Plus Jakarta Sans dari `node_modules/@fontsource/plus-jakarta-sans` dan mengubah teks menjadi outline. Butuh Python 3 dengan `fonttools` dan `brotli`. Ikon PNG dirender dari `favicon.svg`.
+Script membaca Plus Jakarta Sans dari `node_modules/@fontsource/plus-jakarta-sans` dan mengubah teks menjadi outline. Butuh Python 3 dengan `fonttools` dan `brotli`. Ikon PNG dirender dari `favicon.svg` dengan `bunx tauri icon`.
 
 ---
 
 ## 9. Checklist sebelum rilis materi
 
 - [ ] Logo memakai file dari `public/brand/`, tidak digambar ulang
-- [ ] Ruang kosong ≥ tinggi klip
+- [ ] Ruang kosong ≥ ¼ tinggi simbol
 - [ ] Merah Seragam ≤ 2% area, tidak dipakai sebagai warna galat
 - [ ] Kontras teks ≥ 4.5 : 1
 - [ ] Nama aplikasi dan nomor aturan ditulis benar
-- [ ] Tidak ada lambang pemerintah di dalam logo Ceklis SD
+- [ ] Tidak ada lambang pemerintah di dalam logo NIDATA

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { paket, templates } from '~/data/templates'
+import { BIDANG_SK } from '~/data/skSekolah'
 import { peranInfo, type Peran } from '~/data/checklists'
 
 const peran = ref<'semua' | Peran>('semua')
 const kategori = ref('Semua')
+const bidang = ref('Semua bidang')
+const bidangItems = ['Semua bidang', ...BIDANG_SK]
 const cari = ref('')
 const peranItems = [{ label: 'Semua peran', value: 'semua' }, ...(Object.keys(peranInfo) as Peran[]).map(k => ({ label: peranInfo[k].nama, value: k }))]
 const kategoriItems = ['Semua', 'RKAS', 'SK', 'Dapodik', 'Keuangan', 'Pengadaan']
@@ -12,20 +15,22 @@ const icon: Record<string, string> = { RKAS: 'i-lucide-clipboard-list', SK: 'i-l
 const hasil = computed(() => templates.filter(t =>
   (peran.value === 'semua' || t.peran.includes(peran.value))
   && (kategori.value === 'Semua' || t.kategori === kategori.value)
-  && (`${t.judul} ${t.deskripsi}`.toLowerCase().includes(cari.value.toLowerCase())),
+  && (kategori.value !== 'SK' || bidang.value === 'Semua bidang' || t.bidang === bidang.value)
+  && (`${t.judul} ${t.deskripsi} ${t.bidang ?? ''}`.toLowerCase().includes(cari.value.toLowerCase())),
 ))
 
 function resetFilter() {
   cari.value = ''
   peran.value = 'semua'
   kategori.value = 'Semua'
+  bidang.value = 'Semua bidang'
 }
 </script>
 
 <template>
   <UDashboardPanel id="templates">
     <template #header>
-      <UDashboardNavbar title="Pustaka Template">
+      <UDashboardNavbar title="Template Dokumen">
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
@@ -37,7 +42,7 @@ function resetFilter() {
         </template>
 
         <template #right>
-          <UButton to="/profil" color="neutral" variant="outline" size="sm" icon="i-lucide-school" label="Profil & Kop Surat" />
+          <UButton to="/profil" color="neutral" variant="outline" size="sm" icon="i-lucide-school" label="Profil & kop surat" />
         </template>
       </UDashboardNavbar>
 
@@ -46,6 +51,7 @@ function resetFilter() {
           <div class="flex flex-wrap items-center gap-2">
             <UInput v-model="cari" icon="i-lucide-search" placeholder="Cari template..." size="sm" class="w-56" />
             <USelect v-model="peran" :items="peranItems" size="sm" class="w-44" />
+            <USelect v-if="kategori === 'SK'" v-model="bidang" :items="bidangItems" size="sm" class="w-44" aria-label="Bidang SK" />
           </div>
         </template>
         <template #right>
@@ -85,6 +91,7 @@ function resetFilter() {
                 <div class="flex items-center gap-2">
                   <UIcon :name="icon[t.kategori]" class="size-5 text-primary" />
                   <UBadge color="neutral" variant="subtle" size="sm">{{ t.kategori }}</UBadge>
+                  <UBadge v-if="t.bidang" color="neutral" variant="outline" size="sm">{{ t.bidang }}</UBadge>
                 </div>
                 <p class="font-semibold text-highlighted">{{ t.judul }}</p>
                 <p class="text-sm text-muted">{{ t.deskripsi }}</p>

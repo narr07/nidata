@@ -1,4 +1,4 @@
-# Ceklis SD
+# NIDATA
 
 Checklist dan generator dokumen untuk **operator, kepala sekolah, dan bendahara SD**, dipakai setiap awal semester, awal tahun ajaran, dan awal tahun anggaran.
 
@@ -28,7 +28,7 @@ bun run clippy && bun run test:rust
 |---|---|---|
 | **Situs statis** | `bun run generate` | `localStorage` browser. Bisa hilang bila data situs dibersihkan, jadi unduh file database (.json) secara berkala. |
 | **Website + server sinkron** | `bun run build` | `localStorage` + salinan opsional di server (`/api/ceklis`). |
-| **Desktop offline (Windows)** | `bun run desktop:build` | `%APPDATA%\ceklis-sd\database.json`, ditulis atomik, dengan backup di `%APPDATA%\ceklis-sd\backups\`. |
+| **Desktop offline (Windows)** | `bun run desktop:build` | `%APPDATA%\nidata\database.json`, ditulis atomik, dengan backup di `%APPDATA%\nidata\backups\`. |
 
 Di desktop, backup dibuat otomatis sebelum impor, pulih, dan sinkron, ditambah **backup harian** saat aplikasi dibuka (bisa dimatikan di halaman Profil). Yang disimpan hanya 20 backup terbaru.
 
@@ -56,9 +56,10 @@ Kode sumber **tidak boleh** memuat data sekolah sungguhan (nama siswa, NIK, NIP,
 ## Fitur
 
 - **Checklist per peran dan per periode**: centang, catatan, progres, pengingat tenggat, serta ekspor PDF/cetak. Periode bawaan mengikuti tanggal hari ini.
-- **19 template + Paket RKAS lengkap**: isi formulir, sesuaikan kop surat & logo, lihat pratinjau langsung, lalu unduh `.docx`.
-- **SK Beban Mengajar & Jadwal Pelajaran**: pembagian tugas & pemetaan jam (SK + Lampiran I–IV) dan penyusun jadwal 5 hari yang mencegah guru PAI/PJOK/mapel bentrok.
+- **59 template (43 di antaranya SK) + Paket RKAS lengkap**: isi formulir, sesuaikan kop surat & logo, lihat pratinjau langsung, lalu unduh `.docx`.
+- **Jadwal & SK Mengajar**: pembagian tugas & pemetaan jam (SK + Lampiran I–IV) dan penyusun jadwal 5 hari yang mencegah guru PAI/PJOK/mapel bentrok.
 - **Daftar 1 (Laporan Bulanan SD)**: rekap siswa, umur, BB/TB, keadaan guru, sarpras, dan absen, dengan cetak F4/A4 serta impor/ekspor Excel.
+- **Tarik data dari Web Service Dapodik** (desktop): hanya membaca, dengan token di Credential Manager Windows. Pemetaan ada di `app/utils/dapodikWs.ts`.
 - **Impor SPTJM Dapodik**: PDF dibaca langsung di perangkat untuk mengisi profil, GTK, rombel, sarpras, dan peserta didik.
 - **Dasar aturan**: ringkasan Permendikdasmen 8/2026 (Juknis BOSP), 15/2026 (belanja sekolah), Dapodik, pajak/Coretax, dan pengelolaan kinerja. Setiap ringkasan mencantumkan tanggal pemeriksaan dan tautan sumber resmi bila sudah ada. Isinya alat bantu, bukan rujukan hukum.
 
@@ -76,3 +77,5 @@ Semua isi berupa data, jadi tampilan tidak perlu diubah:
 ## Catatan Rilis Desktop
 
 Installer belum ditandatangani (*code signing*), jadi Windows SmartScreen akan menampilkan peringatan saat instalasi pertama. Installer rilis dibangun oleh GitHub Actions dari source di repo ini.
+
+Cara merilis: samakan versi di `package.json`, `src-tauri/Cargo.toml`, dan `src-tauri/tauri.conf.json`, tulis bagian `## <versi>` di `CHANGELOG.md`, lalu dorong tag `v<versi>`. GitHub Actions menjalankan test, membangun installer, menandatangani file pembaruan (secret `TAURI_SIGNING_PRIVATE_KEY` dan `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`), lalu menerbitkan `latest.json`. NIDATA yang sudah terpasang menawarkan versi itu saat dibuka.

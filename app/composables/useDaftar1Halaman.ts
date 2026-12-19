@@ -23,8 +23,20 @@ import type {
   TingkatKelas,
 } from '~/utils/daftar1'
 import { buildDaftar1XlsxBlob, parseDaftar1Xlsx } from '~/utils/daftar1Xlsx'
+import type { ParsedDaftar1XlsxSummary } from '~/utils/daftar1Xlsx'
+import { bandingkanSiswaExcel, guruBerbeda, sekolahBerbeda, terapkanImporExcel } from '~/utils/daftar1Impor'
+import type { BandingSiswa } from '~/utils/daftar1Impor'
 import { DAFTAR1_DEFAULT_SISWA } from '~/data/daftar1Default'
 import type { InjectionKey } from 'vue'
+
+/** File Excel yang sudah dibaca dan menunggu konfirmasi pengguna. */
+export interface ImporExcelTertunda {
+  hasil: ParsedDaftar1XlsxSummary
+  namaFile: string
+  banding: BandingSiswa
+  sekolahLain: boolean
+  guruBeda: string[]
+}
 
 /**
  * Seluruh state & aksi halaman Daftar 1. Dibuat sekali oleh halaman (`sediakanDaftar1Halaman`)
@@ -97,6 +109,7 @@ function buatDaftar1Halaman() {
   const tambahSiswaModalOpen = ref(false)
   const resetModalOpen = ref(false)
   const memprosesXlsx = ref(false)
+  const imporTertunda = shallowRef<ImporExcelTertunda | null>(null)
 
   const guruEditKey = ref('')
   const guruForm = ref<Daftar1GuruMeta>({})
@@ -276,30 +289,19 @@ function buatDaftar1Halaman() {
     if (!file) return
     memprosesXlsx.value = true
     try {
-      const buf = await file.arrayBuffer()
-      const hasil = await parseDaftar1Xlsx(buf)
-      if (hasil.patch.siswaLokal) {
-        daftar1.value.siswaLokal = hasil.patch.siswaLokal
+      const hasil = await parseDaftar1Xlsx(await file.arrayBuffer())
+      imporTertunda.value = {
+        hasil,
+        namaFile: file.name,
+        banding: bandingkanSiswaExcel(profil.value, daftar1.value, hasil),
+        sekolahLain: sekolahBerbeda(profil.value, hasil),
+        guruBeda: guruBerbeda(profil.value, hasil),
       }
-      if (hasil.patch.bbTbByKey) {
-        daftar1.value.bbTbByKey = { ...daftar1.value.bbTbByKey, ...hasil.patch.bbTbByKey }
-      }
-      if (hasil.patch.guruMetaByKey) {
-        daftar1.value.guruMetaByKey = { ...daftar1.value.guruMetaByKey, ...hasil.patch.guruMetaByKey }
-      }
-      if (hasil.patch.hariEfektif) {
-        daftar1.value.hariEfektif = { ...daftar1.value.hariEfektif, ...hasil.patch.hariEfektif }
-      }
-      toast.add({
-        title: 'File Excel Daftar 1 berhasil diimpor',
-        description: `${hasil.jumlahSiswa} data siswa, ${hasil.jumlahBbTb} BB/TB, dan ${hasil.jumlahGuru} profil guru dimuat.`,
-        color: 'success',
-      })
     }
     catch (err) {
       toast.add({
-        title: 'Gagal membaca file Excel Daftar 1',
-        description: err instanceof Error ? err.message : 'Pastikan format berkas adalah .xlsx Daftar 1.',
+        title: 'Gagal membaca file Excel',
+        description: err instanceof Error ? err.message : 'Pastikan file berformat .xlsx.',
         color: 'error',
       })
     }
@@ -307,6 +309,58 @@ function buatDaftar1Halaman() {
       memprosesXlsx.value = false
       input.value = ''
     }
+  }
+
+  /** Terapkan Excel yang sudah dikonfirmasi; di aplikasi desktop backup dibuat dulu. */
+  async function terapkanImpor() {
+    const t = imporTertunda.value
+    if (!t) return
+    const backend = useDesktopBackend()
+    if (backend.isDesktop.value) {
+      try {
+        await backend.saveDatabase(kumpulkanDatabaseSnapshot() as unknown as Record<string, unknown>)
+        await backend.createBackup()
+      }
+      catch (e) {
+        toast.add({ title: 'Backup sebelum impor gagal, data tidak diubah', description: String(e), color: 'error' })
+        return
+      }
+    }
+    const jumlah = terapkanImporExcel(profil.value, daftar1.value, t.hasil)
+    imporTertunda.value = null
+    toast.add({
+      title: 'Data Daftar 1 diperbarui dari Excel',
+      description: `${jumlah.siswa} siswa, ${jumlah.bbTb} BB/TB terisi, dan ${jumlah.guru} guru.`,
+      color: 'success',
+    })
+  }
+
+  const pilihanSumber = computed(() => [
+    { label: `${profil.value.dapodik?.sumber ? 'Dapodik' : 'SPTJM'} ${profil.value.dapodik?.tanggalSptjm ?? ''}`.trim(), value: 'sptjm' as const },
+    { label: `Excel: ${daftar1.value.labelExcel || 'impor'}`, value: 'excel' as const },
+  ])
+  const bisaPilihSumber = computed(() =>
+    Boolean(profil.value.dapodik?.pesertaDidik.length && daftar1.value.siswaLokal?.length),
+  )
+  const sumberSiswa = computed({
+    get: () => (rekap.value.sumberSiswa === 'sptjm' ? 'sptjm' as const : 'excel' as const),
+    set: (v: 'sptjm' | 'excel') => { daftar1.value.sumberSiswa = v },
+  })
+  const labelSumber = computed(() => {
+    if (rekap.value.sumberSiswa === 'sptjm') return profil.value.dapodik?.sumber ? 'Sumber: Dapodik' : 'Sumber: SPTJM Dapodik'
+    return daftar1.value.siswaLokal?.length ? `Sumber: Excel (${daftar1.value.labelExcel || 'impor'})` : 'Sumber: Input Manual'
+  })
+  const labelSumberGuru = computed(() => {
+    const dasar = rekap.value.sumberGuru === 'sptjm' ? 'SPTJM' : 'Profil'
+    return rekap.value.guru.some(g => g.sumber === 'manual') ? `${dasar} + Excel` : dasar
+  })
+
+  function tandaiAgamaIslam() {
+    for (const s of rekap.value.tanpaAgama) daftar1.value.agamaByKey[s.key] = 'islam'
+  }
+
+  function hapusGuruExcel(g: Daftar1GuruRow) {
+    daftar1.value.guruExcel = daftar1.value.guruExcel?.filter(k => k !== g.key)
   }
 
   function unduhExcel() {
@@ -439,6 +493,15 @@ function buatDaftar1Halaman() {
     simpanEditGuru,
     onPilihSptjm,
     onPilihXlsx,
+    imporTertunda,
+    terapkanImpor,
+    pilihanSumber,
+    bisaPilihSumber,
+    sumberSiswa,
+    labelSumber,
+    labelSumberGuru,
+    tandaiAgamaIslam,
+    hapusGuruExcel,
     unduhExcel,
     cetakLaporan,
     pdfLangsung,

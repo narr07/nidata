@@ -10,8 +10,8 @@ useHead({
 })
 
 useSeoMeta({
-  titleTemplate: title => (title ? `${title} · Ceklis SD` : 'Ceklis SD: Checklist & template administrasi SD'),
-  ogSiteName: 'Ceklis SD',
+  titleTemplate: title => (title ? `${title} · NIDATA` : 'NIDATA: Checklist & template administrasi SD'),
+  ogSiteName: 'NIDATA',
   ogImage: `${URL_SITUS}/og-image.png`,
   ogLocale: 'id_ID',
   twitterCard: 'summary_large_image'

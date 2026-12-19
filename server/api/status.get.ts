@@ -3,7 +3,7 @@ export default defineEventHandler((event) => {
   return {
     ok: true,
     runtime: 'nitro-server',
-    app: 'ceklis-sd',
+    app: 'nidata',
     syncEnabled: parseSyncTokens(syncTokens).size > 0,
     updatedAt: new Date().toISOString(),
   }

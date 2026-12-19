@@ -9,7 +9,7 @@ import { profilAwal, profilMasihContoh } from '~/utils/profil'
  * Penjaga privasi: kode yang di-commit tidak boleh membawa data pribadi sungguhan.
  * NIP (18 digit), NIK/NUPTK (16 digit) tidak boleh muncul di data bawaan.
  */
-const FILE_DATA = ['app/utils/profil.ts', 'app/data/daftar1Default.ts', 'app/data/templates.ts', 'app/data/checklists.ts']
+const FILE_DATA = ['app/utils/profil.ts', 'app/data/daftar1Default.ts', 'app/data/templates.ts', 'app/data/skSekolah.ts', 'app/data/checklists.ts']
 const baca = (rel: string) => readFileSync(fileURLToPath(new URL(`../${rel}`, import.meta.url)), 'utf8')
 
 describe('data bawaan bebas data pribadi', () => {

@@ -1,6 +1,6 @@
 [package]
-name = "ceklis-sd"
-version = "1.4.0"
+name = "nidata"
+version = "1.5.0"
 description = "Checklist & template administrasi Sekolah Dasar (Web & Desktop Offline)."
 authors = ["Dinar Permadi Yusup"]
 license = "MIT"
@@ -8,7 +8,7 @@ edition = "2024"
 rust-version = "1.90"
 
 [lib]
-name = "ceklis_sd_lib"
+name = "nidata_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -24,6 +24,8 @@ serde_json = "=1.0.154"
 blake3 = "=1.8.7"
 chrono = { version = "=0.4.45", default-features = false, features = ["clock", "std"] }
 tauri-plugin-notification = "=2.8.1"
+# Pembaruan aplikasi dari GitHub Releases, diverifikasi dengan kunci publik di tauri.conf.json.
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["native-tls", "system-proxy"] }
 # Akses langsung ke WebView2 (versi sama dengan yang dipakai Tauri/wry) untuk membuat PDF.
 webview2-com = "=0.39.1"
 windows = "=0.62.2"
@@ -37,6 +39,7 @@ getrandom = "=0.3.4"
 
 [dev-dependencies]
 tempfile = "=3.27.0"
+tokio = { version = "1", features = ["macros", "rt"] }
 
 [profile.dev]
 incremental = true

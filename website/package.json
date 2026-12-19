@@ -1,8 +1,8 @@
 {
-  "name": "ceklis-sd-website",
+  "name": "nidata-website",
   "private": true,
   "type": "module",
-  "description": "Situs resmi Ceklis SD: informasi, panduan, dan unduhan aplikasi.",
+  "description": "Situs resmi NIDATA: informasi, panduan, dan unduhan aplikasi.",
   "license": "MIT",
   "scripts": {
     "dev": "nuxt dev --port 3100",

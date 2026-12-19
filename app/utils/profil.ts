@@ -1,4 +1,5 @@
 import type { DataDapodikSptjm } from '~/utils/sptjm'
+import type { PilihanOrang } from '~/utils/pilihanOrang'
 
 export interface Gtk {
   /** Nama lengkap dengan gelar, mis. "Drs. Ahmad, S.Pd." (gelar ditambahkan manual setelah impor SPTJM). */
@@ -46,6 +47,8 @@ export interface Profil {
   kopKontak?: string // opsional: override baris kontak/NPSN pada kop surat
   gtk: Gtk[]
   dapodik?: DataDapodikSptjm
+  /** Daftar guru/murid untuk mengisi dokumen. Dihitung saat dokumen dibuka, tidak disimpan. */
+  pilihan?: PilihanOrang
 }
 
 /**

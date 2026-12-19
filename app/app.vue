@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import type { NavigationMenuItem } from '@nuxt/ui'
 import { kelompokUntuk, type Peran } from '~/data/checklists'
-import { DIPERIKSA, regulasi } from '~/data/regulasi'
-import { paket, templates } from '~/data/templates'
 import { bacaProgresTerhidrasi } from '~/composables/useStore'
 
-const { isDesktop, isWebNitro } = useDesktopBackend()
+const { isDesktop } = useDesktopBackend()
 const { initStorage } = useDatabaseSync()
 const { profil } = useProfil()
 const { periode } = usePeriode()
@@ -45,54 +43,47 @@ const progresPeran = computed(() => ({
   bendahara: hitungPeran('bendahara'),
 }))
 
-const tutupSidebar = () => {
-  open.value = false
-}
+const { update, versi, cek } = useUpdater()
 
-const links = computed<NavigationMenuItem[][]>(() => {
+/** Menu disusun menurut pekerjaan. Angka hanya dipakai untuk progres checklist. */
+const menu = computed<NavigationMenuItem[][]>(() => {
   const p = progresPeran.value
+  const progres = (x: { done: number, total: number }) => `${x.done}/${x.total}`
   return [
     [
-      { label: 'Beranda', to: '/', icon: 'i-lucide-house', onSelect: tutupSidebar },
-      { label: 'Kepala Sekolah', to: '/checklist/kepsek', icon: 'i-lucide-user-round-check', badge: `${p.kepsek.done}/${p.kepsek.total}`, onSelect: tutupSidebar },
-      { label: 'SK Beban Mengajar & Jadwal', to: '/skbm', icon: 'i-lucide-calendar-range', onSelect: tutupSidebar },
-      {
-        label: 'Operator Sekolah',
-        icon: 'i-lucide-monitor-cog',
-        defaultOpen: true,
-        children: [
-          { label: 'Checklist Operator', to: '/checklist/operator', icon: 'i-lucide-list-checks', badge: `${p.operator.done}/${p.operator.total}`, onSelect: tutupSidebar },
-          { label: 'Daftar 1 (Bulanan)', to: '/daftar-1', icon: 'i-lucide-table-properties', onSelect: tutupSidebar },
-        ],
-      },
-      { label: 'Bendahara BOSP', to: '/checklist/bendahara', icon: 'i-lucide-wallet', badge: `${p.bendahara.done}/${p.bendahara.total}`, onSelect: tutupSidebar },
-      { label: 'Pustaka Template', to: '/template', icon: 'i-lucide-file-text', badge: String(templates.length + paket.length), onSelect: tutupSidebar },
-      { label: 'Dasar Aturan', to: '/regulasi', icon: 'i-lucide-scale', badge: String(regulasi.length), onSelect: tutupSidebar },
-      { label: 'Profil & Database', to: '/profil', icon: 'i-lucide-school', onSelect: tutupSidebar },
+      { label: 'Beranda', to: '/', icon: 'i-lucide-house' },
+      { label: 'Profil Sekolah', to: '/profil', icon: 'i-lucide-school' },
     ],
     [
-      {
-        label: isDesktop.value
-          ? 'Software Desktop Offline'
-          : isWebNitro.value
-            ? 'Website + Server Sinkron'
-            : 'Situs Statis (Data di Browser)',
-        icon: isDesktop.value
-          ? 'i-lucide-hard-drive'
-          : isWebNitro.value
-            ? 'i-lucide-server'
-            : 'i-lucide-database',
-        to: '/profil',
-        onSelect: tutupSidebar,
-      },
-      {
-        label: `Aturan per ${DIPERIKSA}`,
-        icon: 'i-lucide-shield-check',
-        to: '/regulasi',
-        onSelect: tutupSidebar,
-      },
+      { label: 'Checklist', type: 'label' },
+      { label: 'Kepala Sekolah', to: '/checklist/kepsek', icon: 'i-lucide-user-round-check', badge: progres(p.kepsek) },
+      { label: 'Operator', to: '/checklist/operator', icon: 'i-lucide-monitor-cog', badge: progres(p.operator) },
+      { label: 'Bendahara', to: '/checklist/bendahara', icon: 'i-lucide-wallet', badge: progres(p.bendahara) },
+    ],
+    [
+      { label: 'Buat dokumen', type: 'label' },
+      { label: 'Daftar 1', to: '/daftar-1', icon: 'i-lucide-table-properties' },
+      { label: 'Jadwal & SK Mengajar', to: '/skbm', icon: 'i-lucide-calendar-range' },
+      { label: 'Template Dokumen', to: '/template', icon: 'i-lucide-file-text' },
     ],
   ]
+})
+
+const menuBawah = computed<NavigationMenuItem[]>(() => [
+  { label: 'Dasar Aturan', to: '/regulasi', icon: 'i-lucide-scale' },
+  ...(isDesktop.value && versi.value
+    ? [{
+        label: update.value ? `Perbarui ke ${update.value.version}` : `Versi ${versi.value}`,
+        icon: update.value ? 'i-lucide-download' : 'i-lucide-refresh-cw',
+        tooltip: { text: 'Periksa pembaruan' },
+        onSelect: () => cek(),
+      }]
+    : []),
+])
+
+const route = useRoute()
+watch(() => route.fullPath, () => {
+  open.value = false
 })
 </script>
 
@@ -116,15 +107,14 @@ const links = computed<NavigationMenuItem[][]>(() => {
         <template #default="{ collapsed }">
           <UNavigationMenu
             :collapsed="collapsed"
-            :items="links[0]"
+            :items="menu"
             orientation="vertical"
             tooltip
-            popover
           />
 
           <UNavigationMenu
             :collapsed="collapsed"
-            :items="links[1]"
+            :items="menuBawah"
             orientation="vertical"
             tooltip
             class="mt-auto"
@@ -151,6 +141,7 @@ const links = computed<NavigationMenuItem[][]>(() => {
     </UDashboardGroup>
 
     <SambutanAwal />
+    <DialogPembaruan />
     <SptjmPembaruanModal />
     <AreaCetak />
   </UApp>

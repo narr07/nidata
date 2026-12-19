@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Ceklis SD"><title>Ceklis SD</title><g transform="translate(0 0) scale(1)">
-  <rect x="6" y="10" width="52" height="50" rx="14" fill="#13232B"/>
-  <rect x="21" y="3" width="22" height="13" rx="5" fill="#13232B"/>
-  <circle cx="32" cy="9.5" r="2.6" fill="#FFFFFF"/>
-  <path d="M19.5 36.5 L28.5 45.5 L45 27" fill="none" stroke="#FFFFFF" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="NIDATA"><title>NIDATA</title><g transform="translate(0 0) scale(0.25)">
+  <rect width="256" height="256" rx="56" fill="#13232B"/>
+  <path d="M54.5 70V186M54.5 70L121.5 186M201.5 70V186" fill="none" stroke="#FFFFFF" stroke-width="28" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#FFFFFF"><circle cx="161.5" cy="70" r="13"/><circle cx="161.5" cy="109" r="13"/><circle cx="161.5" cy="148" r="13"/></g>
 </g></svg>

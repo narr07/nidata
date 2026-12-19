@@ -2,6 +2,8 @@ import type { Gtk, Profil } from '~/utils/profil'
 import { namaBergelar, profilKosong, profilMasihContoh } from '~/utils/profil'
 import type { DataDapodikSptjm } from '~/utils/sptjm'
 import { parseSptjmPdf } from '~/utils/sptjm'
+import type { DataWebService, TambahanDapodik } from '~/utils/dapodikWs'
+import { petakanDapodik, terapkanTambahanDapodik } from '~/utils/dapodikWs'
 import type { PembaruanSptjm } from '~/utils/sptjmPerubahan'
 import { bandingkanSptjm, bersihkanDaftar1SiswaKeluar } from '~/utils/sptjmPerubahan'
 
@@ -13,6 +15,8 @@ export interface SptjmTertunda {
   ringkasan: PembaruanSptjm | null
   npsnLama: string
   npsnBaru: string
+  /** Agama, BB/TB, dan biodata guru dari Web Service Dapodik. */
+  tambahan?: TambahanDapodik
 }
 
 function gabungGtkPertahankanGelar(baru: Gtk[], lama: Gtk[], samaSekolah: boolean): Gtk[] {
@@ -46,7 +50,7 @@ export function useSptjmImport() {
   const { daftar1 } = useDaftar1()
 
   /** Terapkan SPTJM ke Profil. Gelar & TMT GTK sekolah yang sama dipertahankan. */
-  function terapkan(profilPatch: Partial<Profil>, dataBaru: DataDapodikSptjm) {
+  function terapkan(profilPatch: Partial<Profil>, dataBaru: DataDapodikSptjm, tambahan?: TambahanDapodik) {
     // Impor pertama di atas profil contoh: mulai dari profil kosong (logo kop tetap dipertahankan),
     // supaya nama placeholder tidak tercampur dengan data asli sekolah.
     if (profilMasihContoh(profil.value)) {
@@ -75,15 +79,50 @@ export function useSptjmImport() {
       gtk: gtkGabung,
       dapodik: dataBaru,
     }
+    daftar1.value.sumberSiswa = 'sptjm'
+    if (tambahan) {
+      const { bbTbDilewati } = terapkanTambahanDapodik(profil.value, daftar1.value, tambahan)
+      if (bbTbDilewati) {
+        toast.add({ title: `BB/TB ${bbTbDilewati} siswa dilewati`, description: 'Angkanya di Dapodik tidak wajar. Perbaiki di Dapodik atau isi di Daftar 1.', color: 'warning' })
+      }
+    }
     tandaiPerubahanDb()
   }
 
-  function beritahuBerhasil(dataBaru: DataDapodikSptjm, judul = 'SPTJM Dapodik berhasil diimpor') {
+  function beritahuBerhasil(dataBaru: DataDapodikSptjm, judul = dataBaru.sumber ? 'Data Dapodik berhasil ditarik' : 'SPTJM Dapodik berhasil diimpor') {
     toast.add({
       title: judul,
-      description: `${dataBaru.gtkDetail.length} GTK, ${dataBaru.rombel.length} rombel, ${dataBaru.sarpras.length} ruang sarpras, dan ${dataBaru.pesertaDidik.length} peserta didik dimuat.`,
+      description: `${dataBaru.gtkDetail.length} GTK, ${dataBaru.rombel.length} rombel, ${dataBaru.sarpras.length ? `${dataBaru.sarpras.length} ruang sarpras, ` : ''}dan ${dataBaru.pesertaDidik.length} peserta didik dimuat.`,
       color: 'success',
     })
+  }
+
+  function terapkanAtauTunda(profilPatch: Partial<Profil>, dataBaru: DataDapodikSptjm, tambahan?: TambahanDapodik): boolean {
+    const lama = profil.value.dapodik
+    if (!lama || profilMasihContoh(profil.value)) {
+      terapkan(profilPatch, dataBaru, tambahan)
+      beritahuBerhasil(dataBaru)
+      return true
+    }
+
+    const npsnLama = profil.value.npsn.trim()
+    const npsnBaru = String(profilPatch.npsn || '').trim()
+    const sekolahLain = Boolean(npsnLama && npsnBaru && npsnLama !== npsnBaru)
+    tertunda.value = {
+      profilPatch,
+      dataBaru,
+      ringkasan: sekolahLain ? null : bandingkanSptjm(lama, dataBaru),
+      npsnLama,
+      npsnBaru,
+      tambahan,
+    }
+    return false
+  }
+
+  /** Data dari Web Service Dapodik memakai konfirmasi yang sama dengan SPTJM. */
+  function imporDapodik(ws: DataWebService): boolean {
+    const { profilPatch, dapodik, tambahan } = petakanDapodik(ws, profil.value)
+    return terapkanAtauTunda(profilPatch, dapodik, tambahan)
   }
 
   /**
@@ -96,25 +135,7 @@ export function useSptjmImport() {
     try {
       const buf = await file.arrayBuffer()
       const { profilPatch, dapodik: dataBaru } = await parseSptjmPdf(buf)
-
-      const lama = profil.value.dapodik
-      if (!lama || profilMasihContoh(profil.value)) {
-        terapkan(profilPatch, dataBaru)
-        beritahuBerhasil(dataBaru)
-        return true
-      }
-
-      const npsnLama = profil.value.npsn.trim()
-      const npsnBaru = String(profilPatch.npsn || '').trim()
-      const sekolahLain = Boolean(npsnLama && npsnBaru && npsnLama !== npsnBaru)
-      tertunda.value = {
-        profilPatch,
-        dataBaru,
-        ringkasan: sekolahLain ? null : bandingkanSptjm(lama, dataBaru),
-        npsnLama,
-        npsnBaru,
-      }
-      return false
+      return terapkanAtauTunda(profilPatch, dataBaru)
     }
     catch (err) {
       toast.add({
@@ -145,13 +166,13 @@ export function useSptjmImport() {
       }
     }
 
-    terapkan(t.profilPatch, t.dataBaru)
+    terapkan(t.profilPatch, t.dataBaru, t.tambahan)
     let dibersihkan = 0
     if (opsi.bersihkanSiswaKeluar && t.ringkasan) {
       dibersihkan = bersihkanDaftar1SiswaKeluar(daftar1.value, t.ringkasan.siswaKeluar, t.dataBaru.pesertaDidik)
     }
     tertunda.value = null
-    beritahuBerhasil(t.dataBaru, 'Data SPTJM diperbarui')
+    beritahuBerhasil(t.dataBaru, t.dataBaru.sumber ? 'Data sekolah diperbarui dari Dapodik' : 'Data SPTJM diperbarui')
     if (dibersihkan) {
       toast.add({ title: 'Isian Daftar 1 siswa yang keluar dibersihkan', description: `${dibersihkan} isian BB/TB/agama dihapus.`, color: 'neutral' })
     }
@@ -170,5 +191,5 @@ export function useSptjmImport() {
     toast.add({ title: 'Lampiran data SPTJM dihapus dari profil', color: 'neutral' })
   }
 
-  return { memproses, tertunda, imporFileSptjm, konfirmasiPembaruan, batalPembaruan, hapusDataDapodik }
+  return { memproses, tertunda, imporFileSptjm, imporDapodik, konfirmasiPembaruan, batalPembaruan, hapusDataDapodik }
 }

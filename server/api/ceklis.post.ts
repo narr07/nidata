@@ -27,7 +27,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'NPSN di paket tidak sama dengan header X-School-NPSN.' })
   }
   if (!validasiIsiDatabase(body.data)) {
-    throw createError({ statusCode: 422, statusMessage: 'Isi paket bukan database Ceklis SD yang valid (field data.profil wajib ada).' })
+    throw createError({ statusCode: 422, statusMessage: 'Isi paket bukan database NIDATA yang valid (field data.profil wajib ada).' })
   }
 
   const storage = useStorage('data')

@@ -176,7 +176,7 @@ const tenggat = computed(() => {
                 </div>
                 <div v-if="profil.dapodik" class="sm:col-span-2 border-t border-default pt-2">
                   <p class="text-muted">
-                    SPTJM Dapodik termuat: <strong class="text-highlighted">{{ profil.dapodik.gtkDetail.length }} GTK</strong>,
+                    Data Dapodik termuat: <strong class="text-highlighted">{{ profil.dapodik.gtkDetail.length }} GTK</strong>,
                     <strong class="text-highlighted">{{ profil.dapodik.rombel.length }} rombel</strong>,
                     <strong class="text-highlighted">{{ profil.dapodik.sarpras.length }} sarpras</strong>,
                     <strong class="text-highlighted">{{ profil.dapodik.pesertaDidik.length }} siswa</strong>.

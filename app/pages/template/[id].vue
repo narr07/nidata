@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { cariDokumen, nilaiAwal, type Values } from '~/data/templates'
+import { pilihanOrang, isianOtomatis, type OrangPilihan } from '~/utils/pilihanOrang'
 import { buildDocx } from '~/utils/docx'
 
 const route = useRoute()
@@ -9,8 +10,11 @@ if (!found) throw createError({ statusCode: 404, statusMessage: 'Template tidak 
 const dok = found
 
 const { profil } = useProfil()
+const { daftar1 } = useDaftar1()
+/** Profil ditambah daftar guru dan murid dari sumber data Daftar 1. */
+const profilDok = computed(() => ({ ...profil.value, pilihan: pilihanOrang(profil.value, daftar1.value) }))
 const storeKey = `ceklis:isian:${id}`
-const awal = () => nilaiAwal(dok.fields, profil.value)
+const awal = () => nilaiAwal(dok.fields, profilDok.value)
 const nilai = ref<Values>(awal())
 let siapSimpan = false
 
@@ -31,7 +35,24 @@ watch(nilai, (v) => {
   tandaiPerubahanDb()
 }, { deep: true })
 
-const blocks = computed(() => dok.build(profil.value, nilai.value))
+/** Pejabat yang dipakai dokumen ini tetapi belum diisi di Profil. */
+const pejabatKosong = computed(() => {
+  const isi = JSON.stringify(dok.build({ ...profilDok.value, bendahara: '\u0001b', komite: '\u0001k' }, nilai.value))
+  return [
+    !profil.value.bendahara && isi.includes('\\u0001b') && 'bendahara',
+    !profil.value.komite && isi.includes('\\u0001k') && 'ketua komite',
+  ].filter(Boolean).join(' dan ')
+})
+
+const blocks = computed(() => dok.build(profilDok.value, nilai.value))
+
+/** Isian lain (NIP, jabatan) mengikuti guru yang dipilih. */
+function lengkapiIsian(o: OrangPilihan) {
+  for (const f of dok.fields) {
+    const v = f.orang ? undefined : isianOtomatis(f.key, o)
+    if (v) nilai.value[f.key] = v
+  }
+}
 const toast = useToast()
 const loading = ref(false)
 const editKop = ref(false)
@@ -138,12 +159,12 @@ function jalankanKembalikan() {
         <p class="text-sm text-muted">{{ dok.deskripsi }}</p>
 
         <UAlert
-          v-if="!profil.bendahara || !profil.komite"
+          v-if="pejabatKosong"
           color="warning"
           variant="subtle"
           icon="i-lucide-triangle-alert"
           title="Profil belum lengkap"
-          :description="`Nama ${!profil.bendahara ? 'bendahara' : ''}${!profil.bendahara && !profil.komite ? ' dan ' : ''}${!profil.komite ? 'ketua komite' : ''} masih kosong, sehingga akan tercetak titik-titik.`"
+          :description="`Nama ${pejabatKosong} masih kosong, sehingga akan tercetak titik-titik.`"
           :actions="[{ label: 'Lengkapi profil', to: '/profil', color: 'warning', variant: 'outline' }]"
         />
 
@@ -152,11 +173,13 @@ function jalankanKembalikan() {
         </div>
 
         <UFormField v-for="f in dok.fields" :key="f.key" :label="f.label" :help="f.hint">
-          <UTextarea v-if="f.type === 'textarea'" v-model="nilai[f.key]" :rows="4" autoresize class="w-full" />
+          <TemplateSusunanEditor v-if="f.kolom" v-model="nilai[f.key]!" :kolom="f.kolom" :orang="f.orang && profilDok.pilihan[f.orang]" />
+          <TemplatePilihOrang v-else-if="f.orang" v-model="nilai[f.key]!" :orang="profilDok.pilihan[f.orang]" :label="f.label" @pilih="lengkapiIsian" />
+          <UTextarea v-else-if="f.type === 'textarea'" v-model="nilai[f.key]" :rows="4" autoresize class="w-full" />
           <UInput v-else v-model="nilai[f.key]" :type="f.type === 'date' ? 'date' : f.type === 'number' ? 'number' : 'text'" class="w-full" />
         </UFormField>
 
-        <p class="text-xs text-muted">
+        <p v-if="dok.fields.some(f => f.label.includes('|'))" class="text-xs text-muted">
           Kolom bertanda "|" dipisah per baris, misalnya <code>Nama|Jumlah</code>.
         </p>
 

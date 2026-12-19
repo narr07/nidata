@@ -8,7 +8,7 @@ import { URL_SP_DATADIK, profilMasihContoh } from '~/utils/profil'
 const KUNCI = 'ceklis:sambutan'
 
 const { profil } = useProfil()
-const { bukaSpDatadik } = useDesktopBackend()
+const { bukaSpDatadik, isDesktop } = useDesktopBackend()
 const { memproses, imporFileSptjm } = useSptjmImport()
 const siap = useState<boolean>('storage-siap', () => false)
 const toast = useToast()
@@ -56,15 +56,15 @@ const langkah = [
   { icon: 'i-lucide-refresh-cw', judul: 'Sinkronkan Dapodik', isi: 'Pastikan aplikasi Dapodik sekolah sudah sinkron dengan data terbaru.' },
   { icon: 'i-lucide-log-in', judul: 'Masuk ke SP Datadik', isi: 'Login dengan akun operator sekolah.' },
   { icon: 'i-lucide-file-down', judul: 'Unduh SPTJM (PDF)', isi: 'Unduh file PDF SPTJM sekolah Anda dan simpan di laptop.' },
-  { icon: 'i-lucide-file-up', judul: 'Impor di Ceklis SD', isi: 'Pilih file PDF tersebut. Profil, kop, GTK, rombel, sarpras, dan siswa terisi otomatis.' },
+  { icon: 'i-lucide-file-up', judul: 'Impor di NIDATA', isi: 'Pilih file PDF tersebut. Profil, kop, GTK, rombel, sarpras, dan siswa terisi otomatis.' },
 ]
 </script>
 
 <template>
   <UModal
     v-model:open="terbuka"
-    title="Selamat datang di Ceklis SD"
-    description="Isi data sekolah Anda dari SPTJM Dapodik, tanpa mengetik ulang."
+    title="Selamat datang di NIDATA"
+    :description="isDesktop ? 'Isi data sekolah Anda dari PDF SPTJM, atau tarik langsung dari aplikasi Dapodik.' : 'Isi data sekolah Anda dari SPTJM Dapodik, tanpa mengetik ulang.'"
     :ui="{ content: 'sm:max-w-xl' }"
   >
     <template #body>
@@ -94,6 +94,7 @@ const langkah = [
       <div class="flex w-full flex-wrap items-center justify-between gap-2">
         <UButton color="neutral" variant="ghost" label="Isi manual nanti" @click="tutup" />
         <div class="flex flex-wrap gap-2">
+          <UButton v-if="isDesktop" to="/profil?bagian=dapodik" color="neutral" variant="outline" icon="i-lucide-download" label="Tarik dari Dapodik" @click="tutup" />
           <UButton color="neutral" variant="outline" icon="i-lucide-external-link" label="Buka SP Datadik" @click="bukaSitus" />
           <!-- Input file native tersembunyi dipicu UButton: Nuxt UI tidak punya pemilih file yang memberi akses byte PDF. -->
           <input ref="fileInput" type="file" accept="application/pdf,.pdf" class="hidden" @change="onPilihPdf">

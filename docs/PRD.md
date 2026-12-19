@@ -1,8 +1,8 @@
-# PRD — Ceklis SD: Checklist & Template Administrasi Sekolah Dasar
+# PRD — NIDATA: Checklist & Template Administrasi Sekolah Dasar
 
 | | |
 |---|---|
-| **Produk** | Ceklis SD (webapp) |
+| **Produk** | NIDATA (webapp) |
 | **Versi dokumen** | 1.2 — 16 November 2026 |
 | **Pemilik** | Dinar Permadi Yusup |
 | **Stack** | Nuxt 4.6 · Nuxt UI 4 · Tailwind CSS 4 · docx · Tauri 2 + Rust (desktop) |
@@ -118,7 +118,7 @@ Saat ini masalahnya:
 - **Penerimaan:** diuji regresi dengan SPTJM asli di folder lokal `data-pribadi/` (tidak ikut repo; test dilewati di CI).
 
 ### F8. Desktop Offline & Database Lokal
-- Database di `%APPDATA%\ceklis-sd\database.json`, ditulis atomik (file sementara → flush → rename, tanpa menghapus file lama dulu).
+- Database di `%APPDATA%\nidata\database.json`, ditulis atomik (file sementara → flush → rename, tanpa menghapus file lama dulu).
 - Backup: manual, otomatis sebelum impor/pulih/sinkron, dan **backup harian** saat aplikasi dibuka (bisa dimatikan). Maksimal 20 file terbaru.
 - Pulih, impor, dan tarik dari server **mengganti** data lokal persis seperti sumbernya (bukan digabung).
 - Pengingat tenggat memakai notifikasi Windows (plugin notifikasi Tauri).

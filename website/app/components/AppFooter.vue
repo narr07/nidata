@@ -11,7 +11,7 @@ const columns = [{
   children: [
     { label: 'Mulai', to: '/panduan/mulai' },
     { label: 'Impor SPTJM Dapodik', to: '/panduan/impor-sptjm' },
-    { label: 'SK Beban Mengajar & Jadwal', to: '/panduan/skbm-jadwal' }
+    { label: 'Jadwal & SK Mengajar', to: '/panduan/skbm-jadwal' }
   ]
 }, {
   label: 'Proyek',
@@ -55,7 +55,7 @@ const columns = [{
         :to="URL_REPO"
         target="_blank"
         icon="i-simple-icons-github"
-        aria-label="Ceklis SD di GitHub"
+        aria-label="NIDATA di GitHub"
         color="neutral"
         variant="ghost"
       />

@@ -1,17 +1,17 @@
 <script setup lang="ts">
 useSeoMeta({
   title: 'Ketentuan Layanan',
-  description: 'Syarat penggunaan aplikasi Ceklis SD dan situs ceklis.permadi.dev.'
+  description: 'Syarat penggunaan aplikasi NIDATA dan situs nidata.permadi.dev.'
 })
 
 const DIPERBARUI = '16 November 2026'
 
 const isi = `
-Dengan memasang atau memakai Ceklis SD, Anda menyetujui ketentuan berikut.
+Dengan memasang atau memakai NIDATA, Anda menyetujui ketentuan berikut.
 
 ## Lisensi
 
-Ceklis SD adalah perangkat lunak **gratis dan sumber terbuka** dengan [Lisensi MIT](${URL_REPO}/blob/main/LICENSE). Anda boleh memakai, menyalin, mengubah, dan membagikannya sesuai lisensi tersebut.
+NIDATA adalah perangkat lunak **gratis dan sumber terbuka** dengan [Lisensi MIT](${URL_REPO}/blob/main/LICENSE). Anda boleh memakai, menyalin, mengubah, dan membagikannya sesuai lisensi tersebut.
 
 ## Alat bantu, bukan rujukan hukum
 

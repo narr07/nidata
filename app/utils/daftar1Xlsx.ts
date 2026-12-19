@@ -1,24 +1,29 @@
 import {
   BULAN_TAHUN_AJARAN,
+  cariTingkat,
+  kunciSiswaRow,
   normalisasiKunciGuru,
   normalisasiKunciSiswa,
   normalisasiTingkat,
 } from './daftar1'
 import type {
+  AgamaKey,
   BulanDaftar1,
   Daftar1BbTb,
   Daftar1GuruMeta,
+  Daftar1Sarpras,
   Daftar1SiswaBase,
   Daftar1State,
 } from './daftar1'
 import type { Profil } from './profil'
-import { buildZip, unzipEntries } from './xlsx/zip'
-import { escXml, unescXml, colIndexFromRef, buildWorksheetXml, stylesXml } from './xlsx/sheet'
+import { bacaWorkbook, normalizeDateCell } from './xlsx/baca'
+import type { GridExcel } from './xlsx/baca'
+import { buildZip } from './xlsx/zip'
+import { escXml, buildWorksheetXml, stylesXml } from './xlsx/sheet'
 import type { SheetSpec } from './xlsx/sheet'
 import { buildSiswaSheet, buildGuruSheet, buildUsiaSheet, buildBbTbSheet, buildAbsenSheet } from './xlsx/daftar1Sheets'
 
 const encoder = new TextEncoder()
-const decoder = new TextDecoder('utf-8')
 
 export function buildDaftar1Xlsx(profil: Profil, state: Daftar1State): Uint8Array {
   const sheets: SheetSpec[] = [
@@ -80,141 +85,177 @@ export function buildDaftar1XlsxBlob(profil: Profil, state: Daftar1State): Blob 
   })
 }
 
-function excelSerialToIso(serial: number): string {
-  if (!Number.isFinite(serial) || serial < 10000 || serial > 80000) return String(serial)
-  const epochMs = Date.UTC(1899, 11, 30)
-  const d = new Date(epochMs + Math.round(serial) * 86_400_000)
-  const y = d.getUTCFullYear()
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0')
-  const day = String(d.getUTCDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-function parseSharedStrings(xml: string): string[] {
-  const out: string[] = []
-  const siRe = /<si\b[^>]*>([\s\S]*?)<\/si>/g
-  let m: RegExpExecArray | null
-  while ((m = siRe.exec(xml)) !== null) {
-    const inner = m[1] || ''
-    const tParts: string[] = []
-    const tRe = /<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g
-    let tm: RegExpExecArray | null
-    while ((tm = tRe.exec(inner)) !== null) {
-      tParts.push(unescXml(tm[1] || ''))
-    }
-    out.push(tParts.join(''))
-  }
-  return out
-}
-
-function parseSheetCells(xml: string, sharedStrings: string[]): Map<number, Map<number, string>> {
-  const grid = new Map<number, Map<number, string>>()
-  const rowRe = /<row\b([^>]*)>([\s\S]*?)<\/row>/g
-  let rm: RegExpExecArray | null
-  while ((rm = rowRe.exec(xml)) !== null) {
-    const rowAttrs = rm[1] || ''
-    const rNumMatch = rowAttrs.match(/\br="(\d+)"/)
-    if (!rNumMatch?.[1]) continue
-    const rowNum = Number(rNumMatch[1])
-    const rowMap = new Map<number, string>()
-
-    const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g
-    let cm: RegExpExecArray | null
-    while ((cm = cellRe.exec(rm[2] || '')) !== null) {
-      const cAttrs = cm[1] || ''
-      const cBody = cm[2] || ''
-      const refMatch = cAttrs.match(/\br="([A-Z]+\d+)"/i)
-      if (!refMatch?.[1]) continue
-      const col = colIndexFromRef(refMatch[1])
-      if (!col) continue
-
-      const typeMatch = cAttrs.match(/\bt="([^"]+)"/)
-      const cellType = typeMatch?.[1] || ''
-
-      let value: string
-      if (cellType === 'inlineStr') {
-        const tParts: string[] = []
-        const tRe = /<t(?:\s+[^>]*)?>([\s\S]*?)<\/t>/g
-        let tm: RegExpExecArray | null
-        while ((tm = tRe.exec(cBody)) !== null) {
-          tParts.push(unescXml(tm[1] || ''))
-        }
-        value = tParts.join('')
-      }
-      else {
-        const vMatch = cBody.match(/<v[^>]*>([\s\S]*?)<\/v>/)
-        const rawV = vMatch?.[1] ?? ''
-        if (cellType === 's') {
-          value = sharedStrings[Number(rawV)] ?? ''
-        }
-        else if (cellType === 'str' || cellType === 'b') {
-          value = unescXml(rawV)
-        }
-        else {
-          value = rawV
-        }
-      }
-      rowMap.set(col, value.replace(/\u00a0/g, ' ').trim())
-    }
-    if (rowMap.size > 0) grid.set(rowNum, rowMap)
-  }
-  return grid
-}
-
-function normalizeDateCell(raw: string): string {
-  const s = (raw || '').trim()
-  if (!s || s === '-') return ''
-  if (/^\d{4,5}(\.\d+)?$/.test(s)) {
-    return excelSerialToIso(Number(s))
-  }
-  return s.split(/\s+/)[0] || s
-}
-
 export interface ParsedDaftar1XlsxSummary {
+  /** `daftar-pd` = unduhan Daftar Peserta Didik dari Dapodik; `daftar-1` = file Laporan Bulanan. */
+  jenis: 'daftar-pd' | 'daftar-1'
+  /** Nama sekolah dan tanggal unduh yang tertulis di file Dapodik. */
+  sekolah?: string
+  tanggalUnduh?: string
+  /** Hal yang perlu dilihat pengguna sebelum data diterapkan. */
+  peringatan: string[]
+  sarpras?: Partial<Daftar1Sarpras>
   patch: Partial<Daftar1State>
   jumlahSiswa: number
   jumlahBbTb: number
   jumlahGuru: number
 }
 
+export const AGAMA_DAPODIK: Record<string, AgamaKey> = {
+  islam: 'islam',
+  katolik: 'katolik',
+  katholik: 'katolik',
+  kristen: 'protestan',
+  protestan: 'protestan',
+  hindu: 'hindu',
+  budha: 'budha',
+  buddha: 'budha',
+}
+
+const daftarNama = (nama: string[]) =>
+  nama.length > 5 ? `${nama.slice(0, 5).join(', ')}, dan ${nama.length - 5} lainnya` : nama.join(', ')
+
+/** BB/TB yang masih masuk akal untuk anak SD; salah ketik seperti 1 kg atau 13 cm ditolak. */
+export function bbTbWajar(bb: number, tb: number): boolean {
+  const imt = bb / (tb / 100) ** 2
+  return bb >= 10 && bb <= 100 && tb >= 85 && tb <= 185 && imt >= 9 && imt <= 35
+}
+
+/** Cari baris judul tabel Daftar Peserta Didik; kolom dicari dari namanya, bukan posisinya. */
+function cariJudulDaftarPd(grid: GridExcel): { baris: number, kolom: Map<string, number> } | null {
+  for (const [baris, sel] of grid) {
+    const kolom = new Map<string, number>()
+    for (const [k, v] of sel) {
+      const judul = v.replace(/\s+/g, ' ').trim().toLowerCase()
+      if (judul && !kolom.has(judul)) kolom.set(judul, k)
+    }
+    if (['nama', 'jk', 'nisn', 'tanggal lahir', 'rombel saat ini'].every(j => kolom.has(j))) return { baris, kolom }
+  }
+  return null
+}
+
+function bacaDaftarPd(grid: GridExcel, judul: { baris: number, kolom: Map<string, number> }): ParsedDaftar1XlsxSummary {
+  const siswaLokal: Daftar1SiswaBase[] = []
+  const bbTbByKey: Record<string, Daftar1BbTb> = {}
+  const tanpaRombel: string[] = []
+  const agamaLain: string[] = []
+  const bbTbJanggal: string[] = []
+
+  for (const [baris, sel] of grid) {
+    if (baris <= judul.baris) continue
+    const ambil = (nama: string) => sel.get(judul.kolom.get(nama) ?? -1) ?? ''
+    const nama = normalisasiKunciSiswa(ambil('nama'))
+    const jk = ambil('jk').toUpperCase()
+    if (!nama || (jk !== 'L' && jk !== 'P')) continue
+
+    const rombel = ambil('rombel saat ini')
+    const tingkat = cariTingkat(rombel)
+    if (!tingkat) {
+      tanpaRombel.push(nama)
+      continue
+    }
+    const agamaTeks = ambil('agama')
+    const agama = AGAMA_DAPODIK[agamaTeks.toLowerCase()]
+    if (agamaTeks && !agama) agamaLain.push(`${nama} (${agamaTeks})`)
+
+    const siswa: Daftar1SiswaBase = {
+      nama,
+      jk,
+      tglLahir: normalizeDateCell(ambil('tanggal lahir')),
+      tingkat,
+      rombel,
+      nisn: ambil('nisn') || undefined,
+      nik: ambil('nik') || undefined,
+      ...(agama ? { agama } : {}),
+    }
+    siswaLokal.push(siswa)
+
+    const bb = Number(ambil('berat badan')) || 0
+    const tb = Number(ambil('tinggi badan')) || 0
+    if (bb && tb && bbTbWajar(bb, tb)) bbTbByKey[kunciSiswaRow(siswa)] = { bb, tb }
+    else if (bb || tb) bbTbJanggal.push(`${nama} (${bb} kg / ${tb} cm)`)
+  }
+  if (!siswaLokal.length) throw new Error('Tidak ada siswa yang terbaca di file Daftar Peserta Didik ini.')
+
+  const kepala = [...grid].filter(([b]) => b < judul.baris).map(([, sel]) => sel.get(1) ?? '')
+  const peringatan: string[] = []
+  if (tanpaRombel.length) peringatan.push(`${tanpaRombel.length} siswa tidak dimasukkan karena rombelnya kosong atau tidak dikenali: ${daftarNama(tanpaRombel)}.`)
+  if (bbTbJanggal.length) peringatan.push(`BB/TB ${bbTbJanggal.length} siswa di Dapodik tidak wajar dan dilewati: ${daftarNama(bbTbJanggal)}.`)
+  if (agamaLain.length) peringatan.push(`Format Daftar 1 tidak punya kolom untuk agama ${agamaLain.length} siswa: ${daftarNama(agamaLain)}.`)
+
+  return {
+    jenis: 'daftar-pd',
+    sekolah: kepala[1] || undefined,
+    tanggalUnduh: kepala.join(' ').match(/Tanggal Unduh:\s*(\d{4}-\d{2}-\d{2})/i)?.[1],
+    peringatan,
+    patch: { siswaLokal, bbTbByKey },
+    jumlahSiswa: siswaLokal.length,
+    jumlahBbTb: Object.keys(bbTbByKey).length,
+    jumlahGuru: 0,
+  }
+}
+
+/** Sarpras dari sheet laporan Daftar 1; hanya kolom yang benar-benar terisi yang dikembalikan. */
+function bacaSarpras(grid: GridExcel): Partial<Daftar1Sarpras> {
+  const hasil: Partial<Daftar1Sarpras> = {}
+  const angka = (v?: string) => Number(v) || 0
+  const cari = (pola: RegExp) => {
+    for (const [b, sel] of grid) {
+      for (const [k, v] of sel) if (pola.test(v)) return { b, k }
+    }
+    return null
+  }
+  /** Nilai pertama di kanan sebuah label pada baris yang sama. */
+  const diKanan = (pola: RegExp) => {
+    const l = cari(pola)
+    if (!l) return ''
+    const isi = [...grid.get(l.b)!].filter(([k, v]) => k > l.k && v && v !== ':' && v !== '-').sort(([a], [b]) => a - b)
+    return isi[0]?.[1].replace(/^:\s*/, '') ?? ''
+  }
+
+  const tahun = diKanan(/^Tahun Pendirian\s*$/i)
+  if (/^\d{4}$/.test(tahun)) hasil.tahunPendirian = tahun
+  const nss = diKanan(/^NSS/i).split('/')[0]?.trim() ?? ''
+  if (/^\d{6,}$/.test(nss)) hasil.nss = nss
+  const air = diKanan(/PEKAKAS AIR BERSIH/i).replace(/\s*\)\*\s*$/, '')
+  if (air) hasil.airBersih = air
+
+  /** Nilai satu atau dua baris di bawah judul kolom. */
+  const diBawah = (pola: RegExp) => {
+    const l = cari(pola)
+    return l ? [1, 2].map(d => grid.get(l.b + d)?.get(l.k) ?? '').find(v => v && v !== '-' && v !== '0') ?? '' : ''
+  }
+  const luas = angka(diBawah(/^Luasnya/i))
+  if (luas) hasil.tanahLuasM2 = luas
+  const persil = diBawah(/^No\. ?(Pensil|Persil)/i)
+  if (persil) hasil.tanahNoPersil = persil
+
+  const mebeler = cari(/PEKAKAS\s*\/\s*MEBELER/i)
+  if (mebeler) {
+    const judul = [...grid.get(mebeler.b)!]
+    const kolom = (nama: string) => judul.find(([k, v]) => k > mebeler.k && v.toLowerCase() === nama)?.[0] ?? -1
+    const [baik, sedang, rusak] = [kolom('baik'), kolom('sedang'), kolom('rusak')]
+    const isi: Daftar1Sarpras['mebeler'] = []
+    for (let b = mebeler.b + 1; baik > 0 && b <= mebeler.b + 20; b++) {
+      const sel = grid.get(b)
+      const nama = sel?.get(mebeler.k) ?? ''
+      if (!nama || /^[A-Z]\.\s/.test(nama)) break
+      isi.push({ nama, baik: angka(sel!.get(baik)), sedang: angka(sel!.get(sedang)), rusak: angka(sel!.get(rusak)) })
+    }
+    if (isi.some(m => m.baik || m.sedang || m.rusak)) hasil.mebeler = isi
+  }
+  return hasil
+}
+
+/**
+ * Baca file Excel sumber Daftar 1. Jenisnya dikenali dari isinya:
+ * unduhan Daftar Peserta Didik (Dapodik) atau file Laporan Bulanan Daftar 1.
+ */
 export async function parseDaftar1Xlsx(buffer: ArrayBuffer): Promise<ParsedDaftar1XlsxSummary> {
-  const entries = await unzipEntries(buffer)
-  const wbData = entries.get('xl/workbook.xml')
-  const relsData = entries.get('xl/_rels/workbook.xml.rels')
-  if (!wbData || !relsData) {
-    throw new Error('Struktur workbook .xlsx tidak lengkap.')
-  }
+  const sheetsByName = await bacaWorkbook(buffer)
 
-  const ssData = entries.get('xl/sharedStrings.xml')
-  const sharedStrings = ssData ? parseSharedStrings(decoder.decode(ssData)) : []
-
-  const relMap = new Map<string, string>()
-  const relRe = /<Relationship\b([^>]*)\/?>/g
-  const relXml = decoder.decode(relsData)
-  let relM: RegExpExecArray | null
-  while ((relM = relRe.exec(relXml)) !== null) {
-    const attrs = relM[1] || ''
-    const id = attrs.match(/\bId="([^"]+)"/)?.[1]
-    const target = attrs.match(/\bTarget="([^"]+)"/)?.[1]
-    if (id && target) {
-      const normalized = target.startsWith('xl/') ? target : `xl/${target.replace(/^\/+/, '')}`
-      relMap.set(id, normalized)
-    }
-  }
-
-  const sheetsByName = new Map<string, Map<number, Map<number, string>>>()
-  const wbXml = decoder.decode(wbData)
-  const sheetRe = /<sheet\b([^>]*)\/?>/g
-  let sm: RegExpExecArray | null
-  while ((sm = sheetRe.exec(wbXml)) !== null) {
-    const attrs = sm[1] || ''
-    const name = unescXml(attrs.match(/\bname="([^"]+)"/)?.[1] || '')
-    const rId = attrs.match(/\br:id="([^"]+)"/)?.[1] || ''
-    const targetPath = relMap.get(rId)
-    const bytes = targetPath ? entries.get(targetPath) : undefined
-    if (name && bytes) {
-      sheetsByName.set(name.toUpperCase(), parseSheetCells(decoder.decode(bytes), sharedStrings))
-    }
+  for (const grid of sheetsByName.values()) {
+    const judul = cariJudulDaftarPd(grid)
+    if (judul) return bacaDaftarPd(grid, judul)
   }
 
   const findSheet = (prefix: string) => {
@@ -269,12 +310,16 @@ export async function parseDaftar1Xlsx(buffer: ArrayBuffer): Promise<ParsedDafta
   const bbTbByKey: Record<string, Daftar1BbTb> = {}
   const bbSheet = findSheet('BB TB')
   if (bbSheet) {
+    // Letak kolom berbeda antara file sekolah (A, F, G) dan unduhan aplikasi (B, G, H), jadi dibaca dari judulnya.
+    const judul = [...(bbSheet.get(1) ?? [])]
+    const kolom = (pola: RegExp, bawaan: number) => judul.find(([, v]) => pola.test(v))?.[0] ?? bawaan
+    const [kNama, kBb, kTb] = [kolom(/^NAMA/i, 2), kolom(/^(BB|BERAT)/i, 7), kolom(/^(TB|TINGGI)/i, 8)]
     for (const [rowNum, cols] of bbSheet.entries()) {
       if (rowNum <= 1) continue
-      const nama = cols.get(2) || ''
+      const nama = cols.get(kNama) || ''
       if (!nama || /^NAMA(\s+SISWA)?$/i.test(nama)) continue
-      const bb = cols.get(7) ? Number(cols.get(7)) : null
-      const tb = cols.get(8) ? Number(cols.get(8)) : null
+      const bb = cols.get(kBb) ? Number(cols.get(kBb)) : null
+      const tb = cols.get(kTb) ? Number(cols.get(kTb)) : null
       if ((bb !== null && Number.isFinite(bb)) || (tb !== null && Number.isFinite(tb))) {
         bbTbByKey[normalisasiKunciSiswa(nama)] = {
           bb: bb !== null && Number.isFinite(bb) ? bb : null,
@@ -344,7 +389,15 @@ export async function parseDaftar1Xlsx(buffer: ArrayBuffer): Promise<ParsedDafta
     patch.hariEfektif = hariEfektifPatch as Record<BulanDaftar1, number>
   }
 
+  if (!siswaLokal.length && !Object.keys(guruMetaByKey).length) {
+    throw new Error('Isi file tidak dikenali. Pilih unduhan Daftar Peserta Didik dari Dapodik atau file Daftar 1 (.xlsx).')
+  }
+  const siswaSheet = findSheet('SISWA')
+
   return {
+    jenis: 'daftar-1',
+    peringatan: [],
+    sarpras: siswaSheet ? bacaSarpras(siswaSheet) : undefined,
     patch,
     jumlahSiswa: siswaLokal.length,
     jumlahBbTb: Object.keys(bbTbByKey).length,

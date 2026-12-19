@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main",
-  "description": "Akses disk dan folder data lewat command Rust Ceklis SD. Izin tambahan hanya notifikasi pengingat tenggat.",
+  "description": "Akses disk dan folder data lewat command Rust NIDATA. Izin tambahan: notifikasi pengingat tenggat dan pembaruan bertanda tangan dari GitHub Releases.",
   "windows": ["main"],
-  "permissions": ["core:default", "notification:default"]
+  "permissions": ["core:default", "notification:default", "updater:default"]
 }

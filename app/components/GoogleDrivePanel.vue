@@ -159,7 +159,7 @@ async function kirim(paksa = false) {
     syncConfig.value.driveVersi = info.versi
     syncConfig.value.driveTerakhir = new Date().toISOString()
     konflik.value = null
-    toast.add({ title: 'Database terkirim ke Google Drive', description: 'Tersimpan terenkripsi di folder Ceklis SD.', color: 'success', icon: 'i-lucide-cloud-check' })
+    toast.add({ title: 'Database terkirim ke Google Drive', description: 'Tersimpan terenkripsi di folder NIDATA.', color: 'success', icon: 'i-lucide-cloud-check' })
   }
   catch (e) {
     if (e instanceof KonflikSinkronError) {
@@ -222,7 +222,7 @@ async function ambil(sandi?: string) {
       variant="subtle"
       icon="i-lucide-monitor"
       title="Tersedia di aplikasi desktop"
-      description="Penyimpanan ke Google Drive sekolah hanya ada di aplikasi Ceklis SD untuk Windows."
+      description="Penyimpanan ke Google Drive sekolah hanya ada di aplikasi NIDATA untuk Windows."
     />
 
     <USkeleton v-else-if="!status" class="h-24" />
@@ -233,12 +233,12 @@ async function ambil(sandi?: string) {
       variant="subtle"
       icon="i-lucide-triangle-alert"
       title="Google Drive tidak tersedia di build ini"
-      description="Pasang installer resmi dari ceklis.permadi.dev untuk memakai Google Drive."
+      description="Pasang installer resmi dari nidata.permadi.dev untuk memakai Google Drive."
     />
 
     <div v-else-if="!status.terhubung" class="space-y-4">
       <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
-        <li>Dokumen (PDF, Word, Excel) dan salinan database disimpan di <strong class="text-highlighted">Google Drive akun sekolah Anda sendiri</strong>, di folder <em>Ceklis SD</em>.</li>
+        <li>Dokumen (PDF, Word, Excel) dan salinan database disimpan di <strong class="text-highlighted">Google Drive akun sekolah Anda sendiri</strong>, di folder <em>NIDATA</em>.</li>
         <li>Aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, tidak bisa melihat isi Drive lainnya.</li>
         <li>Database dienkripsi di komputer ini dengan kata sandi sekolah sebelum diunggah.</li>
       </ul>
@@ -250,7 +250,7 @@ async function ambil(sandi?: string) {
         Halaman login Google terbuka di browser. Pilih akun sekolah, lalu izinkan akses Drive. Setelah selesai, kembali ke aplikasi ini.
       </p>
       <p class="text-xs text-muted">
-        Lihat <ULink to="https://ceklis.permadi.dev/privasi/" target="_blank" class="underline">kebijakan privasi</ULink>.
+        Lihat <ULink to="https://nidata.permadi.dev/privasi/" target="_blank" class="underline">kebijakan privasi</ULink>.
       </p>
     </div>
 
@@ -336,7 +336,7 @@ async function ambil(sandi?: string) {
       <template #body>
         <p class="text-sm">
           Token akses dan kata sandi sinkron akan dihapus dari komputer ini, dan izin aplikasi dicabut dari akun Google.
-          Berkas yang sudah ada di folder <em>Ceklis SD</em> di Drive <strong>tidak</strong> dihapus.
+          Berkas yang sudah ada di folder <em>NIDATA</em> di Drive <strong>tidak</strong> dihapus.
         </p>
       </template>
       <template #footer>

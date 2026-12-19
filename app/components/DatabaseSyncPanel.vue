@@ -116,7 +116,7 @@ async function bukaFolder() {
 
 async function eksporDb() {
   const snap = kumpulkanDatabaseSnapshot() as unknown as Record<string, unknown>
-  const defaultName = `ceklis-sd-${profil.value.npsn || 'sekolah'}.json`
+  const defaultName = `nidata-${profil.value.npsn || 'sekolah'}.json`
 
   if (isDesktop.value) {
     busy.value = true

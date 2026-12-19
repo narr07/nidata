@@ -31,19 +31,30 @@ jobs:
           bun run test
           bun run test:rust
 
+      # Versi yang tidak sama membuat aplikasi menawarkan pembaruan yang salah, jadi rilis dihentikan.
+      - name: Periksa versi dan CHANGELOG
+        shell: bash
+        run: |
+          versi="${GITHUB_REF_NAME#v}"
+          cargo="$(tr -d '\r' < src-tauri/Cargo.toml | sed -n 's/^version = "\(.*\)"$/\1/p' | head -1)"
+          for v in "$(jq -r .version package.json)" "$(jq -r .version src-tauri/tauri.conf.json)" "$cargo"; do
+            [ "$v" = "$versi" ] || { echo "::error::Versi $v tidak cocok dengan tag $GITHUB_REF_NAME"; exit 1; }
+          done
+          tr -d '\r' < CHANGELOG.md | grep -qx "## $versi" || { echo "::error::CHANGELOG.md belum punya bagian ## $versi"; exit 1; }
+
       # Catatan rilis diambil dari bagian versi ini di CHANGELOG.md (tampil juga di halaman Rilis situs).
       - name: Siapkan catatan rilis
         id: catatan
         shell: bash
         run: |
           versi="${GITHUB_REF_NAME#v}"
-          isi="$(awk -v v="## ${versi}" '$0 == v {ambil=1; next} /^## / && ambil {exit} ambil' CHANGELOG.md)"
+          isi="$(tr -d '\r' < CHANGELOG.md | awk -v v="## ${versi}" '$0 == v {ambil=1; next} /^## / && ambil {exit} ambil')"
           {
             echo 'isi<<CATATAN_AKHIR'
             echo "${isi}"
             echo ''
             echo '---'
-            echo 'Unduh **Installer .exe** (disarankan) atau paket **.msi** di bawah. Installer dibangun otomatis oleh GitHub Actions dari kode sumber repo ini dan belum ditandatangani, sehingga Windows SmartScreen akan menampilkan peringatan saat pemasangan pertama: pilih "Info lainnya", lalu "Tetap jalankan". Bila antivirus menandainya, cocokkan checksum SHA-256 di samping setiap file di bawah (atau di https://ceklis.permadi.dev/rilis) dengan hasil `Get-FileHash`; panduannya di https://ceklis.permadi.dev/panduan/instalasi.'
+            echo 'Unduh **Installer .exe** (disarankan) atau paket **.msi** di bawah. Installer dibangun otomatis oleh GitHub Actions dari kode sumber repo ini dan belum ditandatangani, sehingga Windows SmartScreen akan menampilkan peringatan saat pemasangan pertama: pilih "Info lainnya", lalu "Tetap jalankan". Bila antivirus menandainya, cocokkan checksum SHA-256 di samping setiap file di bawah (atau di https://nidata.permadi.dev/rilis) dengan hasil `Get-FileHash`; panduannya di https://nidata.permadi.dev/panduan/instalasi.'
             echo 'CATATAN_AKHIR'
           } >> "$GITHUB_OUTPUT"
 
@@ -53,10 +64,15 @@ jobs:
           # Client OAuth Google tipe Desktop untuk fitur Google Drive (dibaca build.rs).
           CEKLIS_GOOGLE_CLIENT_ID: ${{ secrets.CEKLIS_GOOGLE_CLIENT_ID }}
           CEKLIS_GOOGLE_CLIENT_SECRET: ${{ secrets.CEKLIS_GOOGLE_CLIENT_SECRET }}
+          # Menandatangani file pembaruan; kunci publiknya di tauri.conf.json (plugins.updater).
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           tauriScript: bun run tauri
           tagName: ${{ github.ref_name }}
-          releaseName: Ceklis SD ${{ github.ref_name }}
+          releaseName: NIDATA ${{ github.ref_name }}
           releaseBody: ${{ steps.catatan.outputs.isi }}
           releaseDraft: false
           prerelease: false
+          # Sekolah memasang dari setup.exe (NSIS), jadi pembaruannya juga memakai setup.exe, bukan .msi.
+          updaterJsonPreferNsis: true

@@ -64,7 +64,7 @@ async function onPilihPdf(e: Event) {
             class="size-5 text-primary"
           />
           <div>
-            <p class="font-semibold">Impor Data SPTJM Dapodik (`sp.datadik`)</p>
+            <p class="font-semibold">Impor dari PDF SPTJM</p>
             <p class="text-xs text-muted">
               Ekstrak otomatis profil sekolah, SK & rekening BOS, sarpras, GTK, rombel, dan peserta didik dari PDF SPTJM.
             </p>
@@ -129,7 +129,7 @@ async function onPilihPdf(e: Event) {
           v-if="dapodik.tanggalSptjm"
           color="neutral"
           variant="subtle"
-          :label="`Tanggal SPTJM: ${dapodik.tanggalSptjm}`"
+          :label="`${dapodik.sumber ? 'Ditarik dari Dapodik' : 'Tanggal SPTJM'}: ${dapodik.tanggalSptjm}`"
         />
         <UBadge
           color="success"

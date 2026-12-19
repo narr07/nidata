@@ -118,7 +118,7 @@ async function unduh(jenis: 'sk' | 'jadwal') {
 <template>
   <UDashboardPanel id="skbm">
     <template #header>
-      <UDashboardNavbar title="SK Beban Mengajar & Jadwal" :ui="{ right: 'gap-1.5 flex-wrap' }">
+      <UDashboardNavbar title="Jadwal & SK Mengajar" :ui="{ right: 'gap-1.5 flex-wrap' }">
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>

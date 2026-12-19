@@ -22,7 +22,7 @@ const pesanBelumAda = computed(() => (error.value?.statusCode === 403
         />
         <div>
           <p class="text-lg font-semibold text-highlighted">
-            Ceklis SD untuk Windows
+            NIDATA untuk Windows
           </p>
           <p class="text-sm text-muted">
             Windows 10/11 · 64-bit · bekerja tanpa internet

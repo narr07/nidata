@@ -101,7 +101,7 @@ pub async fn export_database_file(
         app.dialog()
             .file()
             .set_file_name(&safe_name)
-            .add_filter("Database Ceklis SD (JSON)", &["json"])
+            .add_filter("Database NIDATA (JSON)", &["json"])
             .blocking_save_file()
     })
     .await
@@ -151,7 +151,7 @@ pub async fn import_database_file(app: tauri::AppHandle) -> Result<Option<Value>
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .file()
-            .add_filter("Database Ceklis SD (JSON)", &["json"])
+            .add_filter("Database NIDATA (JSON)", &["json"])
             .blocking_pick_file()
     })
     .await
@@ -383,7 +383,7 @@ pub async fn drive_simpan_pdf(
     crate::gdrive::simpan_dokumen(&nama_berkas, "pdf", &folder, isi).await
 }
 
-/// Buka folder "Ceklis SD" di Google Drive (URL dibangun backend dari ID folder).
+/// Buka folder "NIDATA" di Google Drive (URL dibangun backend dari ID folder).
 #[tauri::command]
 pub async fn drive_buka_folder(app: tauri::AppHandle) -> Result<(), String> {
     let url = crate::gdrive::url_folder_utama().await?;

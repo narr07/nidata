@@ -15,6 +15,12 @@ const {
   bbTbTerisiCount,
   onPilihSptjm,
   onPilihXlsx,
+  pilihanSumber,
+  bisaPilihSumber,
+  sumberSiswa,
+  labelSumber,
+  labelSumberGuru,
+  tandaiAgamaIslam,
   unduhExcel,
   cetakLaporan,
   pdfLangsung,
@@ -44,7 +50,7 @@ const {
             <UBadge
               :color="rekap.sumberSiswa === 'sptjm' ? 'success' : 'neutral'"
               variant="subtle"
-              :label="rekap.sumberSiswa === 'sptjm' ? 'Sumber: SPTJM Dapodik' : 'Sumber: Input Manual'"
+              :label="labelSumber"
             />
           </template>
 
@@ -81,6 +87,7 @@ const {
               icon="i-lucide-sheet"
               :loading="memprosesXlsx"
               label="Impor Excel"
+              title="Daftar Peserta Didik dari Dapodik, atau file Daftar 1 (.xlsx)"
               class="shrink-0"
               @click="xlsxFileInput?.click()"
             />
@@ -183,6 +190,19 @@ const {
           />
 
           <UFormField
+            v-if="bisaPilihSumber"
+            label="Sumber Data Siswa"
+            class="w-56"
+          >
+            <USelect
+              v-model="sumberSiswa"
+              :items="pilihanSumber"
+              size="sm"
+              class="w-full"
+            />
+          </UFormField>
+
+          <UFormField
             label="Tahun Pelajaran"
             class="w-32"
           >
@@ -237,7 +257,7 @@ const {
           <UCard :ui="{ body: 'p-3.5' }">
             <p class="text-xs text-muted">Jumlah GTK</p>
             <p class="mt-1 text-2xl font-bold tabular-nums">{{ rekap.jumlahGuru.jumlah }}</p>
-            <p class="text-[11px] text-muted">Sumber: {{ rekap.sumberGuru === 'sptjm' ? 'SPTJM' : 'Profil/Excel' }}</p>
+            <p class="text-[11px] text-muted">Sumber: {{ labelSumberGuru }}</p>
           </UCard>
 
           <UCard :ui="{ body: 'p-3.5' }">
@@ -269,6 +289,17 @@ const {
           description="Siswa tanpa tanggal lahir tetap dihitung pada rekap kelas, namun belum masuk ke baris usia 5-14 tahun. Lengkapi tanggal lahirnya di tab Data Usia & BB/TB atau impor PDF SPTJM terbaru."
         />
 
+        <UAlert
+          v-if="rekap.tanpaAgama.length > 0"
+          class="no-print"
+          color="warning"
+          variant="subtle"
+          icon="i-lucide-triangle-alert"
+          :title="`Agama ${rekap.tanpaAgama.length} siswa belum diketahui dan sementara dihitung Islam`"
+          description="SPTJM tidak memuat agama. Impor Excel Daftar Peserta Didik dari Dapodik, atau ubah per siswa di tab Data Usia & BB/TB."
+          :actions="[{ label: 'Memang semuanya Islam', color: 'neutral', variant: 'outline', onClick: tandaiAgamaIslam }]"
+        />
+
         <!-- TAB 1: LAPORAN DAFTAR 1 -->
         <Daftar1TabRekap v-if="tabAktif === 'rekap'" />
 
@@ -282,6 +313,7 @@ const {
         <Daftar1TabAbsen v-else-if="tabAktif === 'absen'" />
 
         <Daftar1DialogEdit />
+        <Daftar1DialogImporExcel />
       </div>
     </template>
   </UDashboardPanel>

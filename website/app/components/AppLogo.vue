@@ -8,19 +8,19 @@ withDefaults(defineProps<{ mark?: boolean }>(), { mark: false })
     <template v-if="mark">
       <img
         src="/brand/logo-mark.svg"
-        alt="Ceklis SD"
+        alt="NIDATA"
         class="h-full w-auto"
       >
     </template>
     <template v-else>
       <img
         src="/brand/logo-horizontal.svg"
-        alt="Ceklis SD"
+        alt="NIDATA"
         class="h-full w-auto dark:hidden"
       >
       <img
         src="/brand/logo-horizontal-reverse.svg"
-        alt="Ceklis SD"
+        alt="NIDATA"
         class="hidden h-full w-auto dark:block"
       >
     </template>

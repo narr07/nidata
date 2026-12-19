@@ -1,5 +1,6 @@
 import { DAFTAR1_DEFAULT_GURUS, DAFTAR1_DEFAULT_SISWA, DAFTAR1_DEFAULT_STATE } from '../data/daftar1Default'
 import type { Profil } from './profil'
+import { profilMasihContoh } from './profil'
 
 export const BULAN_DAFTAR1 = [
   'Januari',
@@ -73,6 +74,7 @@ export interface Daftar1SiswaRow extends Daftar1SiswaBase {
   bb: number | null
   tb: number | null
   sumber: 'sptjm' | 'manual'
+  agamaDiketahui: boolean
 }
 
 export interface Daftar1BbTb {
@@ -203,6 +205,12 @@ export interface Daftar1State {
   guruMetaByKey: Record<string, Daftar1GuruMeta>
   siswaLokal: Daftar1SiswaBase[] | null
   customSiswa: Daftar1SiswaBase[]
+  /** Daftar siswa yang dipakai; kosong = SPTJM bila ada. */
+  sumberSiswa?: 'sptjm' | 'excel'
+  /** Keterangan file Excel asal `siswaLokal`, mis. "Dapodik 2026-12-18". */
+  labelExcel?: string
+  /** Kunci guru dari file Daftar 1; yang tidak ada di SPTJM/Profil tetap ditampilkan. */
+  guruExcel?: string[]
   tanggalLaporan: string
 }
 
@@ -237,6 +245,8 @@ export interface RekapDaftar1 {
   umurJumlahPerKelas: Record<TingkatKelas, { l: number, p: number, total: number }>
   umurGrandTotal: { l: number, p: number, total: number }
   tanpaTglLahir: number
+  /** Siswa yang agamanya belum diketahui dan sementara dihitung Islam. */
+  tanpaAgama: Daftar1SiswaRow[]
   perAgama: Record<AgamaKey, RekapLP>
   totalAgama: RekapLP
   jumlahGuru: {
@@ -334,16 +344,22 @@ export function kunciSiswaRow(siswa: { nama: string, nisn?: string }): string {
   return normalisasiKunciSiswa(siswa.nama)
 }
 
-export function normalisasiTingkat(tingkatRaw: string, rombelRaw = ''): TingkatKelas {
-  const src = `${tingkatRaw || ''} ${rombelRaw || ''}`.toUpperCase()
-  const digitMatch = src.match(/\b([1-6])\b/)
+/** Tingkat 1-6 dari nama rombel ("Kelas 3", "3A", "Kelas IV"); null bila tidak dikenali. */
+export function cariTingkat(teks: string): TingkatKelas | null {
+  const src = String(teks || '').toUpperCase()
+  const digitMatch = src.match(/(?<!\d)([1-6])(?!\d)/)
   if (digitMatch?.[1]) return digitMatch[1] as TingkatKelas
   if (/\bVI\b/.test(src)) return '6'
   if (/\bV\b/.test(src)) return '5'
   if (/\bIV\b/.test(src)) return '4'
   if (/\bIII\b/.test(src)) return '3'
   if (/\bII\b/.test(src)) return '2'
-  return '1'
+  if (/\bI\b/.test(src)) return '1'
+  return null
+}
+
+export function normalisasiTingkat(tingkatRaw: string, rombelRaw = ''): TingkatKelas {
+  return cariTingkat(`${tingkatRaw || ''} ${rombelRaw || ''}`) ?? '1'
 }
 
 export function parseTanggalFlexible(raw: string): Date | null {
@@ -483,7 +499,7 @@ export function gabungSiswaDaftar1(profil: Profil, state: Daftar1State): {
   rows: Daftar1SiswaRow[]
 } {
   const sptjmList = profil.dapodik?.pesertaDidik || []
-  const pakaiSptjm = sptjmList.length > 0
+  const pakaiSptjm = sptjmList.length > 0 && !(state.sumberSiswa === 'excel' && state.siswaLokal?.length)
   const acuan = tanggalAcuanDaftar1(state)
   const baseList: Array<Daftar1SiswaBase & { sumber: 'sptjm' | 'manual' }> = pakaiSptjm
     ? [
@@ -508,10 +524,11 @@ export function gabungSiswaDaftar1(profil: Profil, state: Daftar1State): {
     const namaKey = normalisasiKunciSiswa(item.nama)
     const primaryKey = kunciSiswaRow(item)
     const bbTb = state.bbTbByKey[primaryKey] ?? state.bbTbByKey[namaKey]
-    const agama = state.agamaByKey[primaryKey] ?? state.agamaByKey[namaKey] ?? item.agama ?? 'islam'
+    const agamaTercatat = state.agamaByKey[primaryKey] ?? state.agamaByKey[namaKey] ?? item.agama
     return {
       ...item,
-      agama,
+      agama: agamaTercatat ?? 'islam',
+      agamaDiketahui: Boolean(agamaTercatat),
       key: primaryKey,
       no: idx + 1,
       usia: hitungUsiaSiswa(item.tglLahir, acuan),
@@ -648,6 +665,26 @@ export function gabungGuruDaftar1(profil: Profil, state: Daftar1State): {
         }
       })
 
+  // Guru dari file Daftar 1 yang tidak ada di SPTJM/Profil (mis. honorer) ikut didaftar.
+  const guruExcel = (state.guruExcel ?? []).filter(k => state.guruMetaByKey[k])
+  if (guruExcel.length && !pakaiSptjm && profilMasihContoh(profil)) rawItems.length = 0
+  const terpakai = new Set(rawItems.map(g => cariMetaGuru(g.nama, g.nip, g.nuptk, mergedMetaMap).key))
+  for (const k of guruExcel) {
+    if (terpakai.has(k)) continue
+    const m = state.guruMetaByKey[k]!
+    rawItems.push({
+      nama: m.nama || k,
+      nip: m.nip || '-',
+      nuptk: m.nuptk || '-',
+      jk: m.jk || 'L',
+      tglLahir: m.tglLahir || '',
+      jenis: m.jabatanDaftar1 || 'Guru Kelas',
+      status: m.keterangan || '-',
+      waliKelas: m.mengajarKelas,
+      sumber: 'manual',
+    })
+  }
+
   const isi = (v?: string) => (v && v.trim() && v.trim() !== '-' ? v.trim() : '')
 
   const rows: Daftar1GuruRow[] = rawItems.map((item, idx) => {
@@ -667,8 +704,8 @@ export function gabungGuruDaftar1(profil: Profil, state: Daftar1State): {
       no: idx + 1,
       // Nama bergelar dari Profil (gelar diisi manual di sana); edit di Daftar 1 (meta) tetap diutamakan.
       nama: meta?.nama || gtkProfil?.nama || item.nama,
-      nip: meta?.nip || item.nip || '-',
-      nuptk: meta?.nuptk || item.nuptk || '-',
+      nip: isi(meta?.nip) || isi(item.nip) || '-',
+      nuptk: isi(meta?.nuptk) || isi(item.nuptk) || '-',
       jk: item.jk,
       tempatLahir: meta?.tempatLahir || '-',
       tglLahir: formatTanggalIndo(item.tglLahir || meta?.tglLahir || ''),
@@ -682,7 +719,7 @@ export function gabungGuruDaftar1(profil: Profil, state: Daftar1State): {
       tmtDiangkat,
       tmtSekolahIni: tmtSekolahRaw ? formatTanggalIndo(tmtSekolahRaw) : '-',
       mengajarKelas,
-      tglSkTerakhir: meta?.tglSkTerakhir || '-',
+      tglSkTerakhir: isi(meta?.tglSkTerakhir) ? formatTanggalIndo(meta!.tglSkTerakhir!) : '-',
       noSkTerakhir: meta?.noSkTerakhir || '-',
       golongan: meta?.golongan || '-',
       gajiPokok: Number(meta?.gajiPokok || 0),
@@ -895,6 +932,7 @@ export function hitungRekapDaftar1(profil: Profil, state: Daftar1State): RekapDa
     umurJumlahPerKelas,
     umurGrandTotal,
     tanpaTglLahir,
+    tanpaAgama: siswa.filter(s => !s.agamaDiketahui),
     perAgama,
     totalAgama,
     jumlahGuru,
