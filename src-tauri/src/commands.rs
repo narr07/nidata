@@ -383,6 +383,16 @@ pub async fn drive_simpan_pdf(
     crate::gdrive::simpan_dokumen(&nama_berkas, "pdf", &folder, isi).await
 }
 
+/// Siapkan folder bukti dukung PKKS di Google Drive dan kembalikan tautannya per butir.
+#[tauri::command]
+pub async fn drive_siapkan_pkks(
+    tahun: u16,
+    butir: Vec<crate::gdrive::ButirPkks>,
+    bagikan: bool,
+) -> Result<crate::gdrive::HasilPkks, String> {
+    crate::gdrive::siapkan_pkks(tahun, butir, bagikan).await
+}
+
 /// Buka folder "NIDATA" di Google Drive (URL dibangun backend dari ID folder).
 #[tauri::command]
 pub async fn drive_buka_folder(app: tauri::AppHandle) -> Result<(), String> {

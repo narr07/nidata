@@ -4,6 +4,7 @@ import type { DataDapodikSptjm } from '~/utils/sptjm'
 import { parseSptjmPdf } from '~/utils/sptjm'
 import type { DataWebService, TambahanDapodik } from '~/utils/dapodikWs'
 import { petakanDapodik, terapkanTambahanDapodik } from '~/utils/dapodikWs'
+import { MENU_SIMAK, belumTerisi, halamanSimak, ringkas } from '~/utils/simak'
 import type { PembaruanSptjm } from '~/utils/sptjmPerubahan'
 import { bandingkanSptjm, bersihkanDaftar1SiswaKeluar } from '~/utils/sptjmPerubahan'
 
@@ -48,6 +49,7 @@ export function useSptjmImport() {
 
   const tertunda = useState<SptjmTertunda | null>('sptjm-tertunda', () => null)
   const { daftar1 } = useDaftar1()
+  const { simak } = useSimak()
 
   /** Terapkan SPTJM ke Profil. Gelar & TMT GTK sekolah yang sama dipertahankan. */
   function terapkan(profilPatch: Partial<Profil>, dataBaru: DataDapodikSptjm, tambahan?: TambahanDapodik) {
@@ -85,6 +87,17 @@ export function useSptjmImport() {
       if (bbTbDilewati) {
         toast.add({ title: `BB/TB ${bbTbDilewati} siswa dilewati`, description: 'Angkanya di Dapodik tidak wajar. Perbaiki di Dapodik atau isi di Daftar 1.', color: 'warning' })
       }
+    }
+    if (dataBaru.sumber === 'web-service') {
+      const h = halamanSimak(profil.value, daftar1.value, simak.value)
+      const belum = h ? MENU_SIMAK.filter(m => h[m.id].entri.some(e => belumTerisi(m, e, simak.value).length)) : []
+      toast.add({
+        title: 'Isi SIMAK sudah mengikuti Dapodik',
+        description: belum.length ? `Masih ada yang kosong di ${ringkas(belum.map(m => m.label), 3)}.` : 'Semua kolomnya terisi.',
+        color: belum.length ? 'warning' : 'success',
+        duration: 12000,
+        actions: [{ label: 'Periksa', color: 'neutral', variant: 'outline', onClick: () => { navigateTo('/simak') } }],
+      })
     }
     tandaiPerubahanDb()
   }

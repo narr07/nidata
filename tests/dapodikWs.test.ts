@@ -54,6 +54,17 @@ describe('Web Service Dapodik', () => {
     expect(gabungGuruDaftar1(profil, state).rows.find(g => /guru uji/i.test(g.nama))).toMatchObject({ tempatLahir: 'Uji', ijazahTahun: 'S1 / 2012', golongan: 'IX', noSkTerakhir: 'SK/2' })
   })
 
+  it('kebutuhan khusus dihitung bila kolomnya ada, dan penjaga dikenali', () => {
+    expect(petakanDapodik(ws, profilAwal).dapodik.inklusif).toBeUndefined()
+    const isi = { ...ws, siswa: ws.siswa.map((p, i) => ({ ...p, kebutuhan_khusus: i ? 'Q - Autis' : 'Tidak ada' })), gtk: [...ws.gtk, { ptk_id: 'c', nama: 'Penjaga Uji', jenis_kelamin: 'L', jabatan_ptk_id_str: 'Penjaga Sekolah', tanggal_surat_tugas: '2020-07-01' }] }
+    const { profilPatch, dapodik, tambahan } = petakanDapodik(isi, profilAwal)
+    expect(dapodik.inklusif).toMatchObject({ Autis: { l: 0, p: 1 }, Tunanetra: { l: 0, p: 0 } })
+    const profil = { ...structuredClone(profilAwal), ...profilPatch, dapodik }
+    const state = cloneDaftar1DefaultState()
+    terapkanTambahanDapodik(profil, state, tambahan)
+    expect(gabungGuruDaftar1(profil, state).rows.find(g => /penjaga uji/i.test(g.nama))).toMatchObject({ jabatanDaftar1: 'Penjaga Sekolah', tmtSekolahIni: expect.stringContaining('2020') })
+  })
+
   it('balasan tanpa siswa ditolak supaya data lama tidak terhapus', () => {
     expect(() => petakanDapodik({ ...ws, siswa: [] }, profilAwal)).toThrow('siswa')
     expect(() => petakanDapodik({ ...ws, sekolah: [] }, profilAwal)).toThrow('sekolah')

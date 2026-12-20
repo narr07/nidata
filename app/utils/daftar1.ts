@@ -588,7 +588,8 @@ function tebakJabatanDaftar1(jenis: string, jabatanProfil: string, waliKelas = '
   if (gabungan.includes('KEPALA')) return 'Kepala Sekolah'
   if (gabungan.includes('AGAMA') || gabungan.includes('PAI')) return 'Guru PAI'
   if (gabungan.includes('PENJAS') || gabungan.includes('PJOK') || gabungan.includes('OLAHRAGA')) return 'Guru PJOK'
-  if (gabungan.includes('TENDIK') || gabungan.includes('ADMINISTRASI') || gabungan.includes('PENJAGA')) return 'Tendik'
+  if (gabungan.includes('PENJAGA')) return 'Penjaga Sekolah'
+  if (gabungan.includes('TENDIK') || gabungan.includes('ADMINISTRASI')) return 'Tendik'
   return 'Guru Kelas'
 }
 

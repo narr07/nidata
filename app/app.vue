@@ -8,7 +8,12 @@ const { initStorage } = useDatabaseSync()
 const { profil } = useProfil()
 const { periode } = usePeriode()
 
-onMounted(() => initStorage())
+const { nyalakan } = useBmdJembatan()
+
+onMounted(async () => {
+  await initStorage()
+  await nyalakan()
+})
 
 // Jangan biarkan gagal simpan terjadi diam-diam: tampilkan peringatan yang tidak hilang sendiri.
 const toastGalat = useToast()
@@ -61,10 +66,12 @@ const menu = computed<NavigationMenuItem[][]>(() => {
       { label: 'Bendahara', to: '/checklist/bendahara', icon: 'i-lucide-wallet', badge: progres(p.bendahara) },
     ],
     [
-      { label: 'Buat dokumen', type: 'label' },
+      { label: 'Dokumen & data', type: 'label' },
       { label: 'Daftar 1', to: '/daftar-1', icon: 'i-lucide-table-properties' },
       { label: 'Jadwal & SK Mengajar', to: '/skbm', icon: 'i-lucide-calendar-range' },
       { label: 'Template Dokumen', to: '/template', icon: 'i-lucide-file-text' },
+      { label: 'Input BMD', to: '/bmd', icon: 'i-lucide-package-plus' },
+      { label: 'Isi SIMAK', to: '/simak', icon: 'i-lucide-clipboard-pen' },
     ],
   ]
 })

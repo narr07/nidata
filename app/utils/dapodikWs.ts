@@ -21,6 +21,24 @@ const teks = (b: Baris, k: string) => String(b[k] ?? '').replace(/\s+/g, ' ').tr
 const jk = (b: Baris) => (teks(b, 'jenis_kelamin').toUpperCase() === 'P' ? 'P' : 'L')
 const daftarDari = (v: unknown): Baris[] => (Array.isArray(v) ? v : [])
 
+/** Jenis kebutuhan khusus di Dapodik ("A - Tuna netra") menjadi baris formulir Siswa Inklusif. */
+const KEBUTUHAN: Array<[RegExp, string]> = [
+  [/netra/i, 'Tunanetra'], [/rungu|wicara/i, 'Tunarungu'], [/grahita|down/i, 'Tunagrahita'], [/daksa/i, 'Tunadaksa'],
+  [/laras/i, 'Tunalaras'], [/autis/i, 'Autis'], [/h[iy]per|adhd/i, 'ADHD'], [/lamban/i, 'Lamban Belajar'],
+  [/kesulitan/i, 'Kesulitan Belajar'], [/cerdas|bakat/i, 'Cerdas Istimewa/Bakat Istimewa'],
+]
+
+function hitungInklusif(siswa: Baris[]): DataDapodikSptjm['inklusif'] {
+  // Versi Dapodik tanpa kolom ini tidak boleh dianggap "tidak ada siswa inklusif".
+  if (!siswa.some(p => teks(p, 'kebutuhan_khusus'))) return undefined
+  const hasil = Object.fromEntries(KEBUTUHAN.map(([, n]) => [n, { l: 0, p: 0 }]))
+  for (const p of siswa) {
+    const jenis = KEBUTUHAN.find(([re]) => re.test(teks(p, 'kebutuhan_khusus')))?.[1]
+    if (jenis) hasil[jenis]![jk(p) === 'L' ? 'l' : 'p']++
+  }
+  return hasil
+}
+
 /** Ubah balasan Web Service Dapodik menjadi bentuk yang sama dengan hasil baca PDF SPTJM. */
 export function petakanDapodik(ws: DataWebService, profil: Profil, kini = new Date()): {
   profilPatch: Partial<Profil>
@@ -102,6 +120,7 @@ export function petakanDapodik(ws: DataWebService, profil: Profil, kini = new Da
     lintang: teks(s, 'lintang').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''),
     bujur: teks(s, 'bujur').replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, ''),
     telepon: teks(s, 'nomor_telepon'),
+    inklusif: hitungInklusif(ws.siswa),
     gtkDetail,
     rombel,
     pesertaDidik,
@@ -145,6 +164,7 @@ export function petakanDapodik(ws: DataWebService, profil: Profil, kini = new Da
         const pangkat = [...daftarDari(g.rwy_kepangkatan)].sort((a, b) => teks(a, 'tmt_pangkat').localeCompare(teks(b, 'tmt_pangkat'))).at(-1)
         return [normalisasiKunciGuru(teks(g, 'nama')), {
           tempatLahir: teks(g, 'tempat_lahir'),
+          tmtSekolahIni: formatTanggalIso(teks(g, 'tanggal_surat_tugas')),
           agama: teks(g, 'agama_id_str'),
           ijazahTahun: [jenjang, tahun].filter(Boolean).join(' / '),
           golongan: teks(g, 'pangkat_golongan_terakhir'),

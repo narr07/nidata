@@ -71,6 +71,8 @@ export interface DataDapodikSptjm {
   namaBank: string
   namaKcp: string
   atasNamaRekening: string
+  /** Jumlah siswa per jenis kebutuhan khusus (nama jenis seperti di SIMAK). Hanya dari Web Service. */
+  inklusif?: Record<string, { l: number, p: number }>
   mbs: string
   telepon: string
   sarpras: SptjmSarpras[]

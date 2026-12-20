@@ -3,6 +3,7 @@ compile_error!("nidata hanya ditujukan untuk Windows.");
 
 use tauri::Manager;
 
+mod bmd;
 mod commands;
 mod dapodik;
 mod gdrive;
@@ -17,6 +18,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(bmd::Jembatan::default())
         .setup(|app| {
             if let Some(w) = app.get_webview_window("main") {
                 // Paksa tampilkan dan maksimalkan agar startup tersembunyi dari launcher tetap terlihat.
@@ -54,9 +56,12 @@ pub fn run() {
             commands::drive_simpan_berkas,
             commands::drive_simpan_pdf,
             commands::drive_buka_folder,
+            commands::drive_siapkan_pkks,
             dapodik::dapodik_tarik,
             dapodik::dapodik_ada_token,
             dapodik::dapodik_lupakan_token,
+            bmd::bmd_sajikan,
+            bmd::unduh_ekstensi,
         ])
         .run(tauri::generate_context!())
         .expect("gagal menjalankan NIDATA");

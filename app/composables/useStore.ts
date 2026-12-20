@@ -4,6 +4,10 @@ import type { Daftar1State } from '~/utils/daftar1'
 import { cloneDaftar1DefaultState, mergeDaftar1State } from '~/utils/daftar1'
 import type { SkbmState } from '~/utils/skbm'
 import { mergeSkbm } from '~/utils/skbm'
+import type { BmdState } from '~/utils/bmd'
+import { mergeBmd } from '~/utils/bmd'
+import type { SimakState } from '~/utils/simak'
+import { mergeSimak } from '~/utils/simak'
 import type { Peran, Semester } from '~/data/checklists'
 import { daftarTahunAjaran, periodeSekarang } from '~/utils/tanggal'
 
@@ -82,6 +86,8 @@ export interface DatabaseSnapshot {
   isian: Record<string, Record<string, string>>
   daftar1?: Daftar1State
   skbm?: SkbmState
+  bmd?: BmdState
+  simak?: SimakState
 }
 
 const DEFAULT_SYNC: SyncConfig = {
@@ -170,6 +176,30 @@ export function useSkbm() {
   return { skbm }
 }
 
+/* ── Pembelian untuk input BMD (KIB-E) ── */
+export function useBmd() {
+  const hydrated = useState<boolean>('client-hydrated', () => false)
+  const bmd = useState<BmdState>('bmd', () => mergeBmd(hydrated.value ? load<Partial<BmdState>>('ceklis:bmd', {}) : null))
+  watch(bmd, (v) => {
+    if (!import.meta.client || !hydrated.value) return
+    simpanLokal('ceklis:bmd', v)
+    tandaiPerubahanDb()
+  }, { deep: true })
+  return { bmd }
+}
+
+/* ── Isian formulir SIMAK yang diketik pengguna ── */
+export function useSimak() {
+  const hydrated = useState<boolean>('client-hydrated', () => false)
+  const simak = useState<SimakState>('simak', () => mergeSimak(hydrated.value ? load<Partial<SimakState>>('ceklis:simak', {}) : null))
+  watch(simak, (v) => {
+    if (!import.meta.client || !hydrated.value) return
+    simpanLokal('ceklis:simak', v)
+    tandaiPerubahanDb()
+  }, { deep: true })
+  return { simak }
+}
+
 /* ── Progres checklist ── */
 export function useProgress(peran: MaybeRef<Peran>) {
   const { periode } = usePeriode()
@@ -247,6 +277,8 @@ export function kumpulkanDatabaseSnapshot(): DatabaseSnapshot {
     isian,
     daftar1: structuredClone(toRaw(daftar1.value)),
     skbm: structuredClone(toRaw(useSkbm().skbm.value)),
+    bmd: structuredClone(toRaw(useBmd().bmd.value)),
+    simak: structuredClone(toRaw(useSimak().simak.value)),
   }
 }
 
@@ -275,7 +307,7 @@ export function terapkanDatabaseSnapshot(raw: unknown): boolean {
     return true
   }
 
-  const dikenali = ['profil', 'periode', 'progress', 'isian', 'daftar1', 'skbm'].some(k => k in payload)
+  const dikenali = ['profil', 'periode', 'progress', 'isian', 'daftar1', 'skbm', 'bmd', 'simak'].some(k => k in payload)
   if (!dikenali) return false
 
   if (payload.profil && typeof payload.profil === 'object') {
@@ -325,6 +357,18 @@ export function terapkanDatabaseSnapshot(raw: unknown): boolean {
     simpanLokal('ceklis:skbm', skbm.value)
   }
 
+  if (payload.bmd && typeof payload.bmd === 'object') {
+    const { bmd } = useBmd()
+    bmd.value = mergeBmd(payload.bmd as Partial<BmdState>)
+    simpanLokal('ceklis:bmd', bmd.value)
+  }
+
+  if (payload.simak && typeof payload.simak === 'object') {
+    const { simak } = useSimak()
+    simak.value = mergeSimak(payload.simak as Partial<SimakState>)
+    simpanLokal('ceklis:simak', simak.value)
+  }
+
   if (payload.daftar1 && typeof payload.daftar1 === 'object') {
     const { daftar1 } = useDaftar1()
     daftar1.value = mergeDaftar1State(payload.daftar1 as Partial<Daftar1State>)
@@ -358,6 +402,8 @@ export function useDatabaseSync() {
     syncConfig.value = load('ceklis:sync', { ...DEFAULT_SYNC })
     daftar1.value = mergeDaftar1State(load('ceklis:daftar1', cloneDaftar1DefaultState()))
     useSkbm().skbm.value = mergeSkbm(load<Partial<SkbmState>>('ceklis:skbm', {}))
+    useBmd().bmd.value = mergeBmd(load<Partial<BmdState>>('ceklis:bmd', {}))
+    useSimak().simak.value = mergeSimak(load<Partial<SimakState>>('ceklis:simak', {}))
 
     try {
       for (let i = 0; i < localStorage.length; i++) {

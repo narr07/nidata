@@ -701,6 +701,93 @@ pub async fn url_folder_utama() -> Result<String, String> {
     Ok(format!("{URL_FOLDER_WEB}{}", folder_utama().await?))
 }
 
+/* ── Folder bukti dukung PKKS ── */
+
+#[derive(serde::Deserialize)]
+pub struct ButirPkks {
+    /// Nama kolom di formulir SIMAK; dipakai mengenali folder walau namanya diganti pengguna.
+    pub kolom: String,
+    pub nama: String,
+}
+
+#[derive(serde::Serialize)]
+pub struct HasilPkks {
+    /// Nama kolom SIMAK -> tautan foldernya.
+    pub tautan: std::collections::BTreeMap<String, String>,
+    pub baru: usize,
+    pub galat_bagikan: Option<String>,
+}
+
+fn folder_butir<'a>(ada: &'a [Value], b: &ButirPkks) -> Option<&'a Value> {
+    ada.iter()
+        .find(|f| f["appProperties"]["pkks"] == b.kolom.as_str())
+        .or_else(|| ada.iter().find(|f| f["name"] == b.nama.as_str()))
+}
+
+/// Siapkan `NIDATA/PKKS <tahun>/<butir>`. Folder yang sudah ada dipakai lagi, jadi aman diulang.
+/// `bagikan` membuka folder PKKS tahun itu saja (bukan folder NIDATA) untuk siapa pun yang punya tautannya.
+pub async fn siapkan_pkks(
+    tahun: u16,
+    butir: Vec<ButirPkks>,
+    bagikan: bool,
+) -> Result<HasilPkks, String> {
+    if !(2000..=2100).contains(&tahun) || butir.is_empty() || butir.len() > 30 {
+        return Err("Daftar butir PKKS tidak valid.".to_string());
+    }
+    let induk = folder_anak(&format!("PKKS {tahun}"), &folder_utama().await?).await?;
+    let q = format!(
+        "mimeType = '{MIME_FOLDER}' and '{}' in parents and trashed = false",
+        kutip(&induk)
+    );
+    let v = kirim_json(
+        api(Method::GET, &format!("{URL_API}/files"))
+            .await?
+            .query(&[
+                ("q", q.as_str()),
+                ("fields", "files(id,name,appProperties)"),
+                ("pageSize", "200"),
+            ]),
+    )
+    .await?;
+    let ada = v["files"].as_array().cloned().unwrap_or_default();
+
+    let mut hasil = HasilPkks {
+        tautan: Default::default(),
+        baru: 0,
+        galat_bagikan: None,
+    };
+    for mut b in butir {
+        b.nama = nama_folder_drive(&b.nama);
+        if b.nama.is_empty() || b.kolom.len() > 60 {
+            return Err("Nama butir PKKS tidak valid.".to_string());
+        }
+        let id = match folder_butir(&ada, &b) {
+            Some(f) => id_dari(f)?,
+            None => {
+                hasil.baru += 1;
+                buat_folder(&b.nama, Some(&induk), Some(json!({ "pkks": b.kolom }))).await?
+            }
+        };
+        hasil
+            .tautan
+            .insert(b.kolom, format!("{URL_FOLDER_WEB}{id}"));
+    }
+    if bagikan {
+        // Akun sekolah tertentu melarang berbagi ke luar; foldernya tetap jadi, hanya izinnya yang gagal.
+        hasil.galat_bagikan = kirim_json(
+            api(
+                Method::POST,
+                &format!("{URL_API}/files/{induk}/permissions"),
+            )
+            .await?
+            .json(&json!({ "role": "reader", "type": "anyone" })),
+        )
+        .await
+        .err();
+    }
+    Ok(hasil)
+}
+
 /* ── Database terenkripsi ── */
 
 async fn cari_database(npsn: &str) -> Result<Option<Value>, String> {
@@ -822,6 +909,24 @@ pub async fn ambil_database(npsn: &str, sandi_baru: Option<String>) -> Result<Ha
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn folder_pkks_dipakai_lagi() {
+        let ada = [
+            json!({ "id": "a", "name": "Nama diganti", "appProperties": { "pkks": "bukti[1]" } }),
+            json!({ "id": "b", "name": "Butir 02" }),
+        ];
+        let cari = |kolom: &str, nama: &str| {
+            let b = ButirPkks {
+                kolom: kolom.into(),
+                nama: nama.into(),
+            };
+            folder_butir(&ada, &b).map(|f| f["id"].as_str().unwrap().to_string())
+        };
+        assert_eq!(cari("bukti[1]", "Butir 01").as_deref(), Some("a"));
+        assert_eq!(cari("bukti[2]", "Butir 02").as_deref(), Some("b"));
+        assert_eq!(cari("bukti[3]", "Butir 03"), None);
+    }
 
     #[test]
     fn pkce_sesuai_rfc7636() {

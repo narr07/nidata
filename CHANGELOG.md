@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.6.0
+
+- **Input BMD**: baca banyak invoice SIPLah (PDF) sekaligus, pilih barang KIB-E, lalu input ke asetdisdik.id lewat ekstensi browser bmdinput. Ekstensi mengambil datanya langsung dari NIDATA dan mengirim balik status setiap barang. Tautan unduh dan cara pasang ekstensi ada di halaman yang sama.
+- **Isi SIMAK**: 13 menu SIMAK SD Kabupaten Majalengka kini ada di NIDATA dengan susunan yang sama. Laporan bulanan, guru, dan profil terisi dari Daftar 1 dan Profil Sekolah, sisanya bisa diketik atau ditempel dari Excel. Setelah diperiksa, ekstensi browser simakinput mengisikannya ke formulir SIMAK. Tombol Simpan tetap ditekan sendiri.
+- **Folder bukti PKKS**: bila Google Drive sekolah terhubung, NIDATA membuat satu folder per butir PKKS dan mengisikan tautannya.
+- **Isi SIMAK mengikuti Dapodik**: setelah data ditarik dari Web Service, setiap menu SIMAK terisi sendiri dan kolom yang masih kosong disebutkan.
+
 ## 1.5.0
 - **Menu lebih ringkas**: dikelompokkan menjadi Checklist dan Buat dokumen, tanpa submenu. Angka hanya tampil untuk progres checklist. Halaman Profil dibuka per bagian.
 - **Tarik data dari Web Service Dapodik**: profil, guru, rombel, siswa, agama, dan BB/TB diambil langsung dari aplikasi Dapodik di jaringan sekolah. Perubahan ditampilkan dulu dan backup dibuat sebelum diterapkan. Sarpras dan rekening BOS tetap dari SPTJM karena tidak tersedia di Web Service.

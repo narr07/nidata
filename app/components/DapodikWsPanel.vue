@@ -50,7 +50,7 @@ async function lupakan() {
   <UCard>
     <template #header>
       <p class="font-semibold">Tarik dari aplikasi Dapodik</p>
-      <p class="text-xs text-muted">Profil, guru, rombel, siswa, agama, dan BB/TB lewat Web Service. NIDATA hanya membaca, tidak mengubah Dapodik.</p>
+      <p class="text-xs text-muted">Profil, guru, rombel, siswa, agama, dan BB/TB lewat Web Service. Isi SIMAK ikut terisi. NIDATA hanya membaca, tidak mengubah Dapodik.</p>
     </template>
 
     <UAlert

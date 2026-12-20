@@ -1,4 +1,6 @@
 import { invoke } from '@tauri-apps/api/core'
+import type { DataEkstensi } from '~/utils/bmd'
+import type { DataSimak } from '~/utils/simak'
 import type { DataWebService } from '~/utils/dapodikWs'
 import { URL_SP_DATADIK } from '~/utils/profil'
 
@@ -109,6 +111,8 @@ export function useDesktopBackend() {
   const dapodikTarik = (koneksi: KoneksiDapodik) => invoke<DataWebService>('dapodik_tarik', { koneksi })
   const dapodikAdaToken = () => invoke<boolean>('dapodik_ada_token')
   const dapodikLupakanToken = () => invoke('dapodik_lupakan_token')
+  /** Data untuk ekstensi bmdinput dan simakinput; panggilan pertama menyalakan jembatan 127.0.0.1. */
+  const bmdSajikan = (data: DataEkstensi, simak: DataSimak | null) => invoke('bmd_sajikan', { data, simak })
   const createBackup = () => invoke<BackupEntry>('create_backup')
   const autoBackupIfDue = () => invoke<BackupEntry | null>('auto_backup_if_due')
   const listBackups = () => invoke<BackupEntry[]>('list_backups')
@@ -135,6 +139,9 @@ export function useDesktopBackend() {
   const driveAturSandi = async (sandi: string) => { await invoke('drive_atur_sandi', { sandi }) }
   const driveLupakanSandi = async () => { await invoke('drive_lupakan_sandi') }
   const driveInfoDatabase = (npsn: string) => invoke<InfoDatabaseDrive | null>('drive_info_database', { npsn })
+  /** Folder bukti PKKS per butir; aman diulang karena folder yang sudah ada dipakai lagi. */
+  const driveSiapkanPkks = (tahun: number, butir: Array<{ kolom: string, nama: string }>, bagikan: boolean) =>
+    invoke<{ tautan: Record<string, string>, baru: number, galat_bagikan: string | null }>('drive_siapkan_pkks', { tahun, butir, bagikan })
   const driveBukaFolder = async () => { await invoke('drive_buka_folder') }
 
   /** Simpan database ke disk lalu kirim salinan terenkripsi ke Drive. */
@@ -187,6 +194,15 @@ export function useDesktopBackend() {
       return
     }
     window.open(URL_SP_DATADIK, '_blank', 'noopener')
+  }
+
+  /** Unduh ekstensi lewat browser bawaan, karena di situlah ekstensinya dipasang. */
+  async function unduhEkstensi(nama: 'bmdinput' | 'simakinput') {
+    if (isDesktop.value) {
+      await invoke('unduh_ekstensi', { nama })
+      return
+    }
+    window.open(`https://github.com/narr07/extension/releases/latest/download/${nama}.zip`, '_blank', 'noopener')
   }
 
   function validateServerUrl(raw: string): URL {
@@ -331,6 +347,8 @@ export function useDesktopBackend() {
     dapodikTarik,
     dapodikAdaToken,
     dapodikLupakanToken,
+    bmdSajikan,
+    unduhEkstensi,
     createBackup,
     autoBackupIfDue,
     listBackups,
@@ -355,6 +373,7 @@ export function useDesktopBackend() {
     driveSimpanBerkas,
     driveSimpanPdf,
     driveBukaFolder,
+    driveSiapkanPkks,
     kirimKeServer,
     ambilDariServer,
   }
