@@ -1,11 +1,17 @@
 <script setup lang="ts">
 import type { ContentNavigationItem } from '@nuxt/content'
+import pkg from '../../../package.json'
 
 const route = useRoute()
 const navigation = inject<Ref<ContentNavigationItem[]>>('navigation')
 const open = ref(false)
 
 const diPanduan = computed(() => route.path.startsWith('/panduan'))
+
+// Lencana versi dibaca dari rilis terbaru di GitHub (berubah sendiri begitu rilis terbit, tanpa
+// membangun ulang situs). Sebelum terbaca: versi package.json aplikasi saat situs dibangun.
+const { data: rilis } = useRilisTerbaru()
+const versi = computed(() => rilis.value?.tag_name.replace(/^v/, '') || pkg.version)
 
 const items = computed(() => [
   { label: 'Fitur', to: '/#fitur' },
@@ -24,6 +30,14 @@ const items = computed(() => [
       >
         <AppLogo class="h-7 shrink-0" />
       </NuxtLink>
+      <UBadge
+        color="primary"
+        variant="subtle"
+        size="sm"
+        class="font-mono"
+      >
+        v{{ versi }}
+      </UBadge>
     </template>
 
     <UNavigationMenu
