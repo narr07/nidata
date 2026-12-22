@@ -1,6 +1,6 @@
 [package]
 name = "nidata"
-version = "1.6.0"
+version = "1.7.0"
 description = "Checklist & template administrasi Sekolah Dasar (Web & Desktop Offline)."
 authors = ["Dinar Permadi Yusup"]
 license = "MIT"

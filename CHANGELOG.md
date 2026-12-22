@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.7.0
+
+- **Simpan ke Arsip**: tombol di template dokumen, Jadwal & SK Mengajar, dan Daftar 1 (sebelumnya Simpan ke Drive) kini menyimpan PDF, Word, atau Excel ke folder laptop pilihan sendiri dan ke Google Drive. Berkas tersusun otomatis per tahun pelajaran dan jenis, mis. `NIDATA/2026-2027/SK/Kesiswaan/`. Berkas bernama sama diperbarui, tidak digandakan.
+- **Pengaturan arsip** di Profil Sekolah → Database & backup → Arsip Dokumen: pilih folder di laptop dan nyalakan unggah ke Google Drive.
+- **Satu folder arsip sekolah**: di Drive, arsip masuk ke folder Arsip Sekolah yang juga dipakai SiLajur. Bagikan folder itu ke bendahara agar arsip sekolah terkumpul di satu tempat. Dokumen lama di `NIDATA/Dokumen` tidak dipindahkan.
+
 ## 1.6.0
 
 - **Input BMD**: baca banyak invoice SIPLah (PDF) sekaligus, pilih barang KIB-E, lalu input ke asetdisdik.id lewat ekstensi browser bmdinput. Ekstensi mengambil datanya langsung dari NIDATA dan mengirim balik status setiap barang. Tautan unduh dan cara pasang ekstensi ada di halaman yang sama.

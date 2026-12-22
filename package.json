@@ -2,7 +2,7 @@
   "name": "nidata",
   "private": true,
   "type": "module",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "description": "Checklist & template administrasi Sekolah Dasar (Web & Desktop Offline).",
   "license": "MIT",
   "scripts": {
