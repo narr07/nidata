@@ -238,7 +238,7 @@ async function ambil(sandi?: string) {
 
     <div v-else-if="!status.terhubung" class="space-y-4">
       <ul class="list-disc space-y-1 pl-5 text-sm text-muted">
-        <li>Dokumen (PDF, Word, Excel) dan salinan database disimpan di <strong class="text-highlighted">Google Drive akun sekolah Anda sendiri</strong>, di folder <em>NIDATA</em>.</li>
+        <li>Salinan database disimpan di folder <em>NIDATA</em> dan arsip dokumen (PDF, Word, Excel) di folder <em>Arsip Sekolah</em>, keduanya di <strong class="text-highlighted">Google Drive akun sekolah Anda sendiri</strong>.</li>
         <li>Aplikasi hanya bisa membuka berkas yang dibuatnya sendiri, tidak bisa melihat isi Drive lainnya.</li>
         <li>Database dienkripsi di komputer ini dengan kata sandi sekolah sebelum diunggah.</li>
       </ul>

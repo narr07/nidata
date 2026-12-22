@@ -612,11 +612,11 @@ export const paket: Paket[] = [
 
 export function cariDokumen(id: string) {
   const t = templates.find(x => x.id === id)
-  if (t) return { judul: t.judul, deskripsi: t.deskripsi, fields: t.fields, build: t.build, paket: false }
+  if (t) return { judul: t.judul, kategori: t.kategori, bidang: t.bidang, deskripsi: t.deskripsi, fields: t.fields, build: t.build, paket: false }
   const k = paket.find(x => x.id === id)
   if (!k) return null
   return {
-    judul: k.judul, deskripsi: k.deskripsi, fields: k.fields, paket: true,
+    judul: k.judul, kategori: 'RKAS' as Template['kategori'], bidang: undefined, deskripsi: k.deskripsi, fields: k.fields, paket: true,
     build: (p: Profil, v: Values) => k.isi.flatMap((tid, i) => {
       const blocks = templates.find(x => x.id === tid)!.build(p, v)
       return i === 0 ? blocks : [{ t: 'break' } as Block, ...blocks]

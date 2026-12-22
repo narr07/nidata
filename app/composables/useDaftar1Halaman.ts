@@ -27,6 +27,7 @@ import type { ParsedDaftar1XlsxSummary } from '~/utils/daftar1Xlsx'
 import { bandingkanSiswaExcel, guruBerbeda, sekolahBerbeda, terapkanImporExcel } from '~/utils/daftar1Impor'
 import type { BandingSiswa } from '~/utils/daftar1Impor'
 import { DAFTAR1_DEFAULT_SISWA } from '~/data/daftar1Default'
+import { periodeSekarang } from '~/utils/tanggal'
 import type { InjectionKey } from 'vue'
 
 /** File Excel yang sudah dibaca dan menunggu konfirmasi pengguna. */
@@ -405,7 +406,11 @@ function buatDaftar1Halaman() {
   }
 
   const drive = useGoogleDrive()
-  const folderDriveDaftar1 = computed(() => `Daftar 1 ${daftar1.value.tahun}`)
+  const folderDriveDaftar1 = computed(() => segmenArsip(
+    periodeSekarang(new Date(daftar1.value.tahun, BULAN_DAFTAR1.indexOf(daftar1.value.bulan))).ta,
+    'Dapodik',
+    'Daftar 1',
+  ))
   const namaDaftar1 = () => `Daftar_1_${profil.value.sekolah}_${daftar1.value.bulan}_${daftar1.value.tahun}`.replace(/[^\w\s-]/g, '').replace(/\s+/g, '_')
   const menuDriveDaftar1 = [[
     {

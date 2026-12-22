@@ -1,24 +1,50 @@
 import type { Block } from '~/utils/blocks'
-import type { HasilUnggahDrive, StatusGoogle } from '~/composables/useDesktopBackend'
+import type { HasilArsip, StatusGoogle } from '~/composables/useDesktopBackend'
 
-/** Nama subfolder dokumen per periode, mis. "2026-2027 Semester 1". */
-export function folderPeriodeDrive(ta: string, semester: string) {
-  return `${ta.replace('/', '-')} Semester ${semester === 'genap' ? '2' : '1'}`
+/** Folder arsip `<tahun pelajaran>/<jenis...>`, mis. ["2026-2027", "SK", "Kesiswaan"]. */
+export function segmenArsip(ta: string, ...jenis: string[]) {
+  return [ta.replace('/', '-'), ...jenis.filter(Boolean)]
+}
+
+export interface PengaturanArsip {
+  /** Folder root arsip di laptop; kosong = tidak disimpan di laptop. */
+  folderLokal: string
+  /** Unggah juga ke Google Drive (folder "Arsip Sekolah"), bila akun terhubung. */
+  unggahDrive: boolean
+}
+
+const KUNCI_ARSIP = 'ceklis:arsip'
+
+function bacaArsip(): PengaturanArsip {
+  const awal = { folderLokal: '', unggahDrive: true }
+  if (import.meta.server) return awal
+  try {
+    return { ...awal, ...JSON.parse(localStorage.getItem(KUNCI_ARSIP) || '{}') }
+  }
+  catch { return awal }
 }
 
 /**
- * Google Drive milik sekolah (khusus aplikasi desktop): status sambungan bersama dan
- * penyimpanan dokumen ke folder `NIDATA/Dokumen/<folder>` di Drive.
+ * Google Drive milik sekolah dan arsip dokumen (khusus aplikasi desktop). Dokumen disimpan ke
+ * `<folder laptop>/NIDATA/<tahun>/<jenis>/` dan/atau `Arsip Sekolah/NIDATA/<tahun>/<jenis>/` di Drive.
  */
 export function useGoogleDrive() {
   const backend = useDesktopBackend()
   const toast = useToast()
   const status = useState<StatusGoogle | null>('google-drive-status', () => null)
   const menyimpan = useState<string | null>('google-drive-menyimpan', () => null)
+  const arsip = useState<PengaturanArsip>('arsip-pengaturan', bacaArsip)
   const { siapkan, selesai } = useCetakDokumen()
 
-  /** Siap menyimpan dokumen: aplikasi desktop dan akun Google sudah terhubung. */
-  const siap = computed(() => backend.isDesktop.value && !!status.value?.terhubung)
+  /** Drive ikut dipakai: diaktifkan di pengaturan dan akun Google terhubung. */
+  const pakaiDrive = computed(() => arsip.value.unggahDrive && !!status.value?.terhubung)
+  /** Siap menyimpan arsip: aplikasi desktop dengan folder laptop atau Drive yang aktif. */
+  const siap = computed(() => backend.isDesktop.value && (!!arsip.value.folderLokal || pakaiDrive.value))
+
+  function simpanPengaturan(baru: Partial<PengaturanArsip>) {
+    arsip.value = { ...arsip.value, ...baru }
+    simpanLokal(KUNCI_ARSIP, arsip.value)
+  }
 
   async function muatStatus() {
     if (!backend.isDesktop.value) return
@@ -30,22 +56,27 @@ export function useGoogleDrive() {
     }
   }
 
-  function beritahu(h: HasilUnggahDrive, folder: string) {
+  function beritahu(h: HasilArsip, segmen: string[]) {
+    const jalur = `NIDATA/${segmen.join('/')}/${h.nama}`
     toast.add({
-      title: h.diperbarui ? 'Berkas di Google Drive diperbarui' : 'Tersimpan di Google Drive',
-      description: `NIDATA/Dokumen/${folder ? `${folder}/` : ''}${h.nama}`,
+      title: 'Tersimpan di arsip',
+      description: [h.lokal && 'laptop', h.tautan && 'Google Drive'].filter(Boolean).join(' dan ') + `: ${jalur}`,
       color: 'success',
-      icon: 'i-lucide-cloud-check',
+      icon: 'i-lucide-archive',
+      actions: arsip.value.folderLokal
+        ? [{ label: 'Buka folder', onClick: () => { backend.arsipBukaLokal(arsip.value.folderLokal).catch(() => {}) } }]
+        : undefined,
     })
+    if (h.galatDrive) toast.add({ title: 'Gagal mengunggah ke Google Drive', description: `Berkas tetap tersimpan di laptop. ${h.galatDrive}`, color: 'warning' })
   }
 
-  async function jalankan(kunci: string, kerja: () => Promise<HasilUnggahDrive>, folder: string) {
+  async function jalankan(kunci: string, kerja: () => Promise<HasilArsip>, segmen: string[]) {
     menyimpan.value = kunci
     try {
-      beritahu(await kerja(), folder)
+      beritahu(await kerja(), segmen)
     }
     catch (e) {
-      toast.add({ title: 'Gagal menyimpan ke Google Drive', description: e instanceof Error ? e.message : String(e), color: 'error' })
+      toast.add({ title: 'Gagal menyimpan ke arsip', description: e instanceof Error ? e.message : String(e), color: 'error' })
       // Sambungan dicabut/kedaluwarsa: segarkan status agar UI menampilkan tombol hubungkan.
       await muatStatus()
     }
@@ -54,26 +85,28 @@ export function useGoogleDrive() {
     }
   }
 
+  const tujuan = () => ({ rootLokal: arsip.value.folderLokal || null, unggahDrive: pakaiDrive.value })
+
   /**
-   * Simpan dokumen sebagai PDF ke Drive. Tanpa `blocks`, halaman yang sedang tampil yang dicetak
+   * Simpan dokumen sebagai PDF ke arsip. Tanpa `blocks`, halaman yang sedang tampil yang dicetak
    * (mis. lembar Daftar 1).
    */
-  async function simpanPdf(namaBerkas: string, folder: string, blocks?: Block[]) {
+  async function simpanPdf(namaBerkas: string, segmen: string[], blocks?: Block[]) {
     await jalankan(`pdf:${namaBerkas}`, async () => {
       if (blocks) await siapkan(blocks)
       try {
-        return await backend.driveSimpanPdf(namaBerkas, folder)
+        return await backend.arsipSimpanPdf({ namaBerkas, segmen, ...tujuan() })
       }
       finally {
         if (blocks) selesai()
       }
-    }, folder)
+    }, segmen)
   }
 
-  /** Simpan berkas buatan aplikasi (.docx/.xlsx) ke Drive. */
-  async function simpanBerkas(buat: () => Blob | Promise<Blob>, namaBerkas: string, ekstensi: 'docx' | 'xlsx', folder: string) {
-    await jalankan(`${ekstensi}:${namaBerkas}`, async () => backend.driveSimpanBerkas(await buat(), namaBerkas, ekstensi, folder), folder)
+  /** Simpan berkas buatan aplikasi (.docx/.xlsx) ke arsip. */
+  async function simpanBerkas(buat: () => Blob | Promise<Blob>, namaBerkas: string, ekstensi: 'docx' | 'xlsx', segmen: string[]) {
+    await jalankan(`${ekstensi}:${namaBerkas}`, async () => backend.arsipSimpanBerkas(await buat(), namaBerkas, ekstensi, segmen, tujuan()), segmen)
   }
 
-  return { status, siap, menyimpan, muatStatus, simpanPdf, simpanBerkas }
+  return { status, siap, pakaiDrive, arsip, simpanPengaturan, menyimpan, muatStatus, simpanPdf, simpanBerkas }
 }

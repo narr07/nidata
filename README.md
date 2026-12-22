@@ -63,6 +63,7 @@ Kode sumber **tidak boleh** memuat data sekolah sungguhan (nama siswa, NIK, NIP,
 - **Impor SPTJM Dapodik**: PDF dibaca langsung di perangkat untuk mengisi profil, GTK, rombel, sarpras, dan peserta didik.
 - **Input BMD**: baca invoice SIPLah (PDF), pilih barang KIB-E, lalu input ke asetdisdik.id lewat ekstensi [bmdinput](https://github.com/narr07/extension). Ekstensi mengambil data dari `127.0.0.1:47615` (`src-tauri/src/bmd.rs`), yang hanya melayani ekstensi browser.
 - **Isi SIMAK**: 13 menu SIMAK SD Kabupaten Majalengka dengan susunan yang sama (`app/data/simakSkema.json`), terisi dari Daftar 1 dan Profil, lalu diisikan ke formulirnya lewat ekstensi simakinput.
+- **Arsip dokumen** (desktop): PDF/Word/Excel disimpan ke `NIDATA/<tahun pelajaran>/<jenis>/` di folder laptop pilihan dan di folder *Arsip Sekolah* Google Drive (bersama SiLajur). Logika jalur ada di `src-tauri/src/arsip.rs`.
 - **Dasar aturan**: ringkasan Permendikdasmen 8/2026 (Juknis BOSP), 15/2026 (belanja sekolah), Dapodik, pajak/Coretax, dan pengelolaan kinerja. Setiap ringkasan mencantumkan tanggal pemeriksaan dan tautan sumber resmi bila sudah ada. Isinya alat bantu, bukan rujukan hukum.
 
 ## Memperbarui isi

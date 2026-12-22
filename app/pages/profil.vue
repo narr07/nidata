@@ -95,6 +95,7 @@ function jalankanReset() {
         />
 
         <GoogleDrivePanel v-if="seksi === 'database'" />
+        <ArsipPanel v-if="seksi === 'database'" />
         <DatabaseSyncPanel v-if="seksi === 'database'" />
 
         <template v-if="seksi === 'sptjm'">

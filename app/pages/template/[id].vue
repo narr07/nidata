@@ -98,7 +98,7 @@ async function simpanSebagaiPdf() {
 const drive = useGoogleDrive()
 const { periode } = usePeriode()
 const namaDok = computed(() => dok.judul.replace(/[^\w\s-]/g, '').replace(/\s+/g, '_'))
-const folderDrive = computed(() => folderPeriodeDrive(periode.value.ta, periode.value.semester))
+const folderDrive = computed(() => segmenArsip(periode.value.ta, dok.kategori, dok.bidang ?? ''))
 const menuDrive = computed(() => [[
   { label: 'PDF', icon: 'i-lucide-file-type', onSelect: () => drive.simpanPdf(namaDok.value, folderDrive.value, blocks.value) },
   { label: 'Word (.docx)', icon: 'i-lucide-file-text', onSelect: () => drive.simpanBerkas(() => buildDocx(blocks.value, profil.value), namaDok.value, 'docx', folderDrive.value) },

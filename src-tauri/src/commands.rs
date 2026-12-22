@@ -345,12 +345,14 @@ pub async fn drive_ambil_database(
     crate::gdrive::ambil_database(&npsn, sandi).await
 }
 
-/// Unggah berkas yang dibuat di frontend (mis. .docx/.xlsx). Isi dikirim sebagai body mentah;
-/// nama, ekstensi, dan folder lewat header (di-encode URI) lalu dibersihkan di backend.
+/* ── Arsip dokumen: folder laptop pilihan pengguna + Google Drive (lihat arsip.rs) ── */
+
+/// Simpan berkas buatan frontend (.docx/.xlsx) ke arsip. Isi dikirim sebagai body mentah;
+/// nama, ekstensi, root laptop, unggah Drive, dan segmen folder (JSON) lewat header ber-encode URI.
 #[tauri::command]
-pub async fn drive_simpan_berkas(
+pub async fn arsip_simpan_berkas(
     request: tauri::ipc::Request<'_>,
-) -> Result<crate::gdrive::HasilUnggah, String> {
+) -> Result<crate::arsip::HasilArsip, String> {
     let tauri::ipc::InvokeBody::Raw(isi) = request.body() else {
         return Err("Isi berkas harus dikirim sebagai data biner.".to_string());
     };
@@ -365,22 +367,65 @@ pub async fn drive_simpan_berkas(
             .and_then(|u| u.query_pairs().next().map(|(_, v)| v.into_owned()))
             .unwrap_or_default()
     };
-    let (nama, ekstensi, folder) = (header("x-nama"), header("x-ekstensi"), header("x-folder"));
+    let segmen: Vec<String> = serde_json::from_str(&header("x-segmen"))
+        .map_err(|_| "Susunan folder arsip tidak valid.".to_string())?;
+    let root = Some(header("x-root"));
+    let drive = header("x-drive") == "1";
     let isi = isi.clone();
-    crate::gdrive::simpan_dokumen(&nama, &ekstensi, &folder, isi).await
+    crate::arsip::simpan(root, drive, &segmen, &header("x-nama"), &header("x-ekstensi"), isi).await
 }
 
-/// Buat PDF dari dokumen yang sedang disiapkan untuk dicetak, lalu simpan ke Google Drive.
+/// Buat PDF dari dokumen yang sedang disiapkan untuk dicetak, lalu simpan ke arsip.
 #[tauri::command]
-pub async fn drive_simpan_pdf(
+pub async fn arsip_simpan_pdf(
     window: tauri::WebviewWindow,
     nama_berkas: String,
-    folder: String,
-) -> Result<crate::gdrive::HasilUnggah, String> {
+    root_lokal: Option<String>,
+    unggah_drive: bool,
+    segmen: Vec<String>,
+) -> Result<crate::arsip::HasilArsip, String> {
     let isi = tauri::async_runtime::spawn_blocking(move || crate::pdf::pdf_halaman(&window))
         .await
         .map_err(|e| format!("Gagal membuat PDF: {e}"))??;
-    crate::gdrive::simpan_dokumen(&nama_berkas, "pdf", &folder, isi).await
+    crate::arsip::simpan(root_lokal, unggah_drive, &segmen, &nama_berkas, "pdf", isi).await
+}
+
+/// Pilih folder root arsip di laptop. `None` bila dibatalkan.
+#[tauri::command]
+pub async fn arsip_pilih_folder(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let picked = tauri::async_runtime::spawn_blocking(move || app.dialog().file().blocking_pick_folder())
+        .await
+        .map_err(|e| format!("Gagal membuka dialog pilih folder: {e}"))?;
+    let Some(p) = picked else { return Ok(None) };
+    let path = p.into_path().map_err(|e| format!("Folder tidak valid: {e}"))?;
+    Ok(Some(path.to_string_lossy().to_string()))
+}
+
+/// Buka folder arsip aplikasi (`<root>/NIDATA`) di File Explorer; dibuat bila belum ada.
+#[tauri::command]
+pub async fn arsip_buka_lokal(app: tauri::AppHandle, root: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
+        let root = PathBuf::from(root);
+        if !root.is_absolute() || !root.is_dir() {
+            return Err("Folder arsip di laptop tidak ditemukan.".to_string());
+        }
+        let dir = root.join(crate::arsip::FOLDER_APLIKASI);
+        fs::create_dir_all(&dir).map_err(|e| format!("Gagal membuat folder arsip: {e}"))?;
+        app.opener()
+            .open_path(dir.to_string_lossy().as_ref(), None::<&str>)
+            .map_err(|e| format!("Gagal membuka folder arsip: {e}"))
+    })
+    .await
+    .map_err(|e| format!("Gagal menjalankan pembuka folder: {e}"))?
+}
+
+/// Buka folder "Arsip Sekolah" di Google Drive lewat browser.
+#[tauri::command]
+pub async fn arsip_buka_drive(app: tauri::AppHandle) -> Result<(), String> {
+    let url = crate::gdrive::url_root_arsip().await?;
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("Gagal membuka Google Drive di browser: {e}"))
 }
 
 /// Siapkan folder bukti dukung PKKS di Google Drive dan kembalikan tautannya per butir.

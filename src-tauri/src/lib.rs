@@ -3,6 +3,7 @@ compile_error!("nidata hanya ditujukan untuk Windows.");
 
 use tauri::Manager;
 
+mod arsip;
 mod bmd;
 mod commands;
 mod dapodik;
@@ -53,8 +54,11 @@ pub fn run() {
             commands::drive_info_database,
             commands::drive_kirim_database,
             commands::drive_ambil_database,
-            commands::drive_simpan_berkas,
-            commands::drive_simpan_pdf,
+            commands::arsip_simpan_berkas,
+            commands::arsip_simpan_pdf,
+            commands::arsip_pilih_folder,
+            commands::arsip_buka_lokal,
+            commands::arsip_buka_drive,
             commands::drive_buka_folder,
             commands::drive_siapkan_pkks,
             dapodik::dapodik_tarik,

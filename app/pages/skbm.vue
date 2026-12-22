@@ -60,7 +60,7 @@ const menuPdf = [[
 ]]
 
 const drive = useGoogleDrive()
-const folderDrive = computed(() => folderPeriodeDrive(skbm.value.tahunAjaran, skbm.value.semester))
+const folderDrive = computed(() => segmenArsip(skbm.value.tahunAjaran, 'SK', 'Tenaga & Tugas'))
 function keDrive(jenis: 'sk' | 'jadwal', format: 'pdf' | 'docx') {
   if (jenis === 'jadwal' && !skbm.value.jadwal) {
     toast.add({ title: 'Jadwal belum disusun', description: 'Buka tab Jadwal Pelajaran lalu klik Susun Jadwal Otomatis.', color: 'warning' })

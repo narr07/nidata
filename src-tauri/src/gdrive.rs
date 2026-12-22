@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::safety::{id_drive_aman, nama_berkas_drive, nama_folder_drive, npsn_aman};
+use crate::safety::{id_drive_aman, nama_folder_drive, npsn_aman};
 use crate::sandi::{acak, dekripsi, enkripsi, periksa_sandi};
 use crate::storage::{
     SyncEnvelope, build_sync_envelope, default_data_dir, verify_and_apply_envelope,
@@ -43,7 +43,6 @@ const KUNCI_SANDI: &str = "google-drive-sandi";
 const MIME_FOLDER: &str = "application/vnd.google-apps.folder";
 const MIME_DATABASE: &str = "application/octet-stream";
 const FOLDER_UTAMA: &str = "NIDATA";
-const FOLDER_DOKUMEN: &str = "Dokumen";
 const KOLOM_BERKAS: &str = "id,name,version,modifiedTime,webViewLink";
 
 const BATAS_TUNGGU_LOGIN: Duration = Duration::from_secs(300);
@@ -88,15 +87,6 @@ pub struct HasilAmbil {
     pub data: Value,
     pub versi: String,
     pub diubah: String,
-}
-
-#[derive(Serialize, Clone, Debug)]
-#[serde(rename_all = "camelCase")]
-pub struct HasilUnggah {
-    pub nama: String,
-    pub tautan: String,
-    /// true bila berkas bernama sama sudah ada lalu diperbarui (bukan dibuat baru).
-    pub diperbarui: bool,
 }
 
 #[derive(Deserialize)]
@@ -663,38 +653,42 @@ async fn unggah(
     .await
 }
 
-/// Simpan dokumen ke `NIDATA/Dokumen/<folder>/<nama>.<ekstensi>`. Berkas bernama sama diperbarui.
-pub async fn simpan_dokumen(
-    nama: &str,
-    ekstensi: &str,
-    folder: &str,
-    isi: Vec<u8>,
-) -> Result<HasilUnggah, String> {
-    let (nama, mime) = nama_berkas_drive(nama, ekstensi)?;
-    if isi.is_empty() {
-        return Err("Isi berkas kosong.".to_string());
-    }
-    let utama = folder_utama().await?;
-    let dokumen = folder_anak(FOLDER_DOKUMEN, &utama).await?;
-    let sub = nama_folder_drive(folder);
-    let tujuan = if sub.is_empty() {
-        dokumen
-    } else {
-        folder_anak(&sub, &dokumen).await?
-    };
+/* ── Arsip dokumen (folder induk bersama SiLajur) ── */
 
+const FOLDER_ARSIP: &str = "Arsip Sekolah";
+
+/// Folder "Arsip Sekolah" di Drive, dikenali lewat appProperties (dipakai juga oleh SiLajur).
+async fn root_arsip() -> Result<String, String> {
+    let q = format!(
+        "mimeType = '{MIME_FOLDER}' and appProperties has {{ key='ceklis' and value='arsip' }} and trashed = false"
+    );
+    if let Some(f) = cari_satu(&q).await? {
+        return id_dari(&f);
+    }
+    buat_folder(FOLDER_ARSIP, None, Some(json!({ "ceklis": "arsip" }))).await
+}
+
+/// Simpan berkas ke `Arsip Sekolah/<segmen...>/<nama>` (segmen sudah dibersihkan, diawali "NIDATA").
+/// Berkas bernama sama diperbarui. Mengembalikan tautannya.
+/// ponytail: folder dicari per nama di setiap tingkat; simpan ID folder bila unggahan terasa lambat.
+pub async fn simpan_arsip(segmen: &[String], nama: &str, mime: &str, isi: Vec<u8>) -> Result<String, String> {
+    let mut induk = root_arsip().await?;
+    for s in segmen {
+        induk = folder_anak(s, &induk).await?;
+    }
     let q = format!(
         "name = '{}' and '{}' in parents and trashed = false and mimeType != '{MIME_FOLDER}'",
-        kutip(&nama),
-        kutip(&tujuan)
+        kutip(nama),
+        kutip(&induk)
     );
     let lama = cari_satu(&q).await?.map(|f| id_dari(&f)).transpose()?;
-    let v = unggah(&nama, mime, isi, &tujuan, None, lama.as_deref()).await?;
-    Ok(HasilUnggah {
-        nama,
-        tautan: v["webViewLink"].as_str().unwrap_or("").to_string(),
-        diperbarui: lama.is_some(),
-    })
+    let v = unggah(nama, mime, isi, &induk, None, lama.as_deref()).await?;
+    Ok(v["webViewLink"].as_str().unwrap_or("").to_string())
+}
+
+/// Alamat folder "Arsip Sekolah" di Google Drive.
+pub async fn url_root_arsip() -> Result<String, String> {
+    Ok(format!("{URL_FOLDER_WEB}{}", root_arsip().await?))
 }
 
 pub async fn url_folder_utama() -> Result<String, String> {

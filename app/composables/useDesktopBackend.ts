@@ -73,11 +73,17 @@ export interface InfoDatabaseDrive {
   diubah: string
 }
 
-export interface HasilUnggahDrive {
+export interface HasilArsip {
   nama: string
-  tautan: string
-  diperbarui: boolean
+  /** Jalur berkas di laptop, bila folder arsip laptop diisi. */
+  lokal: string | null
+  /** Tautan berkas di Google Drive, bila berhasil diunggah. */
+  tautan: string | null
+  /** Unggah ke Drive gagal; berkas di laptop tetap tersimpan. */
+  galatDrive: string | null
 }
+
+interface TujuanArsip { rootLokal: string | null, unggahDrive: boolean }
 
 /** Ubah galat string dari Rust yang berpenanda menjadi kelas galat yang bisa dikenali UI. */
 function galatDrive(e: unknown): Error {
@@ -172,20 +178,26 @@ export function useDesktopBackend() {
     catch (e) { throw galatDrive(e) }
   }
 
-  /** Unggah berkas buatan frontend (.docx/.xlsx) ke `NIDATA/Dokumen/<folder>`. */
-  async function driveSimpanBerkas(blob: Blob, nama: string, ekstensi: 'docx' | 'xlsx', folder: string) {
-    return invoke<HasilUnggahDrive>('drive_simpan_berkas', new Uint8Array(await blob.arrayBuffer()), {
+  /** Simpan berkas buatan frontend (.docx/.xlsx) ke arsip (laptop dan/atau Drive). */
+  async function arsipSimpanBerkas(blob: Blob, nama: string, ekstensi: 'docx' | 'xlsx', segmen: string[], t: TujuanArsip) {
+    return invoke<HasilArsip>('arsip_simpan_berkas', new Uint8Array(await blob.arrayBuffer()), {
       headers: {
         'x-nama': encodeURIComponent(nama),
         'x-ekstensi': ekstensi,
-        'x-folder': encodeURIComponent(folder),
+        'x-segmen': encodeURIComponent(JSON.stringify(segmen)),
+        'x-root': encodeURIComponent(t.rootLokal ?? ''),
+        'x-drive': t.unggahDrive ? '1' : '0',
       },
     })
   }
 
-  /** Buat PDF dari dokumen yang sedang disiapkan untuk dicetak, lalu unggah ke Drive. */
-  const driveSimpanPdf = (namaBerkas: string, folder: string) =>
-    invoke<HasilUnggahDrive>('drive_simpan_pdf', { namaBerkas, folder })
+  /** Buat PDF dari dokumen yang sedang disiapkan untuk dicetak, lalu simpan ke arsip. */
+  const arsipSimpanPdf = (p: { namaBerkas: string, segmen: string[] } & TujuanArsip) =>
+    invoke<HasilArsip>('arsip_simpan_pdf', { ...p })
+  /** Pilih folder root arsip di laptop; `null` bila dibatalkan. */
+  const arsipPilihFolder = () => invoke<string | null>('arsip_pilih_folder')
+  const arsipBukaLokal = (root: string) => invoke('arsip_buka_lokal', { root })
+  const arsipBukaDrive = () => invoke('arsip_buka_drive')
 
   /** Buka SP Datadik (tempat mengunduh PDF SPTJM) di browser bawaan. */
   async function bukaSpDatadik() {
@@ -370,8 +382,11 @@ export function useDesktopBackend() {
     driveInfoDatabase,
     driveKirimDatabase,
     driveAmbilDatabase,
-    driveSimpanBerkas,
-    driveSimpanPdf,
+    arsipSimpanBerkas,
+    arsipSimpanPdf,
+    arsipPilihFolder,
+    arsipBukaLokal,
+    arsipBukaDrive,
     driveBukaFolder,
     driveSiapkanPkks,
     kirimKeServer,
