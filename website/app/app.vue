@@ -2,7 +2,12 @@
 const colorMode = useColorMode()
 const themeColor = computed(() => (colorMode.value === 'dark' ? '#0b1416' : '#0e6e66'))
 
+// GitHub Pages menyajikan halaman sebagai folder/index.html, jadi alamat kanonis diakhiri "/".
+const route = useRoute()
+const kanonis = computed(() => `${URL_SITUS}${route.path.replace(/\/+$/, '')}/`)
+
 useHead({
+  link: [{ rel: 'canonical', href: kanonis }],
   meta: [
     { name: 'viewport', content: 'width=device-width, initial-scale=1' },
     { key: 'theme-color', name: 'theme-color', content: themeColor }
@@ -14,6 +19,10 @@ useSeoMeta({
   ogSiteName: 'NIDATA',
   ogImage: `${URL_SITUS}/og-image.png`,
   ogLocale: 'id_ID',
+  ogType: 'website',
+  ogUrl: kanonis,
+  ogImageAlt: 'NIDATA, checklist dan template administrasi SD',
+  robots: 'index, follow, max-image-preview:large',
   twitterCard: 'summary_large_image'
 })
 

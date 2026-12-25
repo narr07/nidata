@@ -1,11 +1,39 @@
 <script setup lang="ts">
+import pkg from '../../../package.json'
+import type { Layar } from '~/components/content/LayarContoh.vue'
+
 const { data: page } = await useAsyncData('index', () => queryCollection('index').first())
+
+const langkah = computed(() => (page.value?.langkah.items ?? []).map(l => ({ ...l, layar: l.layar as unknown as Layar })))
 
 useSeoMeta({
   title: '',
   ogTitle: 'NIDATA: Checklist & template administrasi SD',
-  description: page.value?.description,
-  ogDescription: page.value?.description
+  description: page.value?.seo.description,
+  ogDescription: page.value?.seo.description
+})
+
+// Data terstruktur aplikasi untuk mesin pencari. Tanpa rating karena memang belum ada datanya.
+useHead({
+  script: [{
+    type: 'application/ld+json',
+    innerHTML: JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      'name': 'NIDATA',
+      'description': page.value?.seo.description,
+      'url': `${URL_SITUS}/`,
+      'image': `${URL_SITUS}/og-image.png`,
+      'applicationCategory': 'BusinessApplication',
+      'operatingSystem': 'Windows',
+      'softwareVersion': pkg.version,
+      'inLanguage': 'id-ID',
+      'isAccessibleForFree': true,
+      'license': 'https://opensource.org/licenses/MIT',
+      'offers': { '@type': 'Offer', 'price': '0', 'priceCurrency': 'IDR' },
+      'author': { '@type': 'Person', 'name': 'Dinar Permadi Yusup', 'url': 'https://permadi.dev' }
+    })
+  }]
 })
 </script>
 
@@ -36,6 +64,13 @@ useSeoMeta({
         loading="eager"
       >
     </UPageHero>
+
+    <UPageSection>
+      <VersiBaru
+        nama="NIDATA"
+        catatan="/rilis"
+      />
+    </UPageSection>
 
     <UPageSection
       v-for="section in page.sections"
@@ -75,16 +110,7 @@ useSeoMeta({
       :title="page.langkah.title"
       :description="page.langkah.description"
     >
-      <UPageGrid class="lg:grid-cols-3">
-        <UPageCard
-          v-for="(item, i) in page.langkah.items"
-          :key="i"
-          :icon="item.icon"
-          :title="`${i + 1}. ${item.title}`"
-          :description="item.description"
-          variant="subtle"
-        />
-      </UPageGrid>
+      <CaraKerja :langkah="langkah" />
     </UPageSection>
 
     <UPageSection
@@ -105,6 +131,13 @@ useSeoMeta({
         class="mx-auto w-full max-w-3xl"
         :ui="{ trigger: 'text-base', body: 'text-muted' }"
       />
+    </UPageSection>
+
+    <UPageSection
+      title="Satu keluarga aplikasi sekolah"
+      description="Masing-masing gratis dan bisa dipakai sendiri-sendiri."
+    >
+      <KeluargaAplikasi ini="NIDATA" />
     </UPageSection>
 
     <USeparator />

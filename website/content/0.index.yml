@@ -77,13 +77,13 @@ sections:
         icon: i-lucide-file-badge
   - id: data
     headline: Data dari Dapodik
-    title: Isi data sekolah dari SPTJM, bukan mengetik ulang
-    description: Unduh PDF SPTJM dari SP Datadik, impor ke NIDATA, dan profil, GTK, rombel, sarpras, serta peserta didik terisi sekaligus. Daftar 1 (laporan bulanan) langsung terhitung.
+    title: Isi data sekolah dari Dapodik, bukan mengetik ulang
+    description: Tarik lewat Web Service Dapodik atau impor PDF SPTJM. Profil, GTK, rombel, sarpras, serta peserta didik terisi sekaligus. Daftar 1 (laporan bulanan) langsung terhitung.
     orientation: horizontal
     reverse: true
     image:
       src: /tangkapan/daftar-1.png
-      alt: Laporan bulanan Daftar 1 dengan rekap siswa per kelas dan umur
+      alt: Laporan bulanan Daftar 1 dengan ringkasan dan tabel keadaan guru
     features:
       - title: Impor SPTJM Dapodik
         description: PDF dibaca langsung di laptop dan tidak dikirim ke mana pun.
@@ -94,6 +94,24 @@ sections:
       - title: Gelar dan TMT
         description: Lengkapi gelar dan TMT sekali di daftar GTK, lalu dipakai di semua dokumen.
         icon: i-lucide-user-pen
+  - id: bmd
+    headline: Input BMD & SIMAK
+    title: Data yang sama tidak diketik dua kali
+    description: Barang dari invoice SIPLah dan laporan sekolah disiapkan di NIDATA, lalu ekstensi browser mengisikannya ke asetdisdik.id dan SIMAK. Untuk sekolah di Kabupaten Majalengka.
+    orientation: horizontal
+    image:
+      src: /tangkapan/bmd.png
+      alt: Daftar buku dari invoice SIPLah dengan status Tersimpan dan Belum
+    features:
+      - title: Baca invoice SIPLah
+        description: Beberapa PDF sekaligus. Judul, kelas, jumlah, dan harga terisi sendiri.
+        icon: i-lucide-file-up
+      - title: Status kembali ke NIDATA
+        description: Barang yang sudah tersimpan ditandai dan tidak diinput dua kali.
+        icon: i-lucide-circle-check
+      - title: Tombol Simpan tetap di tangan Anda
+        description: Di SIMAK, ekstensi hanya mengisi kolom. Anda yang memeriksa dan menyimpan.
+        icon: i-lucide-mouse-pointer-click
 features:
   title: Dibuat untuk laptop sekolah
   description: NIDATA berjalan tanpa internet dan menyimpan data di laptop Anda sendiri.
@@ -117,18 +135,59 @@ features:
       description: Istilah mengikuti yang biasa dipakai operator dan bendahara, dari Dapodik, ARKAS, sampai Coretax.
       icon: i-lucide-message-square-text
 langkah:
-  title: Mulai dalam tiga langkah
-  description: Dari unduh sampai dokumen pertama, biasanya tidak sampai 15 menit.
+  title: Mulai dalam empat langkah
+  description: Gambar disederhanakan dan memakai data contoh.
   items:
-    - title: Unduh dan pasang
-      description: Unduh installer untuk Windows di bawah, lalu jalankan. Bila SmartScreen muncul, pilih "Info lainnya" lalu "Tetap jalankan".
-      icon: i-lucide-download
-    - title: Impor SPTJM Dapodik
-      description: Saat pertama dibuka, NIDATA memandu Anda mengunduh PDF SPTJM dari SP Datadik dan mengimpornya.
-      icon: i-lucide-file-up
-    - title: Lengkapi dan kerjakan
-      description: Tambahkan gelar dan TMT guru, lalu kerjakan checklist dan buat dokumen yang dibutuhkan.
-      icon: i-lucide-list-checks
+    - judul: Unduh dan pasang
+      teks: Jalankan installernya. Bila Windows bertanya, pilih "Info lainnya" lalu "Tetap jalankan".
+      ikon: i-lucide-download
+      to: /panduan/instalasi
+      layar:
+        jenis: daftar
+        judul: Pemasangan NIDATA
+        butir:
+          - { teks: Installer diunduh, selesai: true }
+          - { teks: Dipasang untuk akun Windows Anda, selesai: true }
+          - { teks: NIDATA siap dibuka, selesai: true }
+    - judul: Ambil data sekolah
+      teks: Tarik langsung dari Dapodik, atau impor PDF SPTJM. Tidak perlu mengetik ulang.
+      ikon: i-lucide-database
+      to: /panduan/impor-sptjm
+      layar:
+        jenis: formulir
+        judul: Ambil dari Dapodik
+        isian:
+          - { label: Alamat Dapodik, nilai: localhost }
+          - { label: Port, nilai: '5774' }
+          - { label: NPSN, nilai: '10000001' }
+        tombol: Tarik data
+        hasil: Siswa, guru, dan rombel masuk
+    - judul: Kerjakan checklist
+      teks: Pilih peran Anda. Pekerjaan semester ini sudah berurutan, lengkap dengan tenggatnya.
+      ikon: i-lucide-list-checks
+      to: /panduan/checklist
+      layar:
+        jenis: daftar
+        judul: Checklist Operator
+        butir:
+          - { teks: Backup database Dapodik, selesai: true }
+          - { teks: Instal versi terbaru, selesai: true }
+          - { teks: Perbarui data sekolah, selesai: true }
+          - { teks: Periksa data siswa dan rombel }
+          - { teks: Sinkronisasi }
+    - judul: Buat dan arsipkan dokumen
+      teks: Isi formulir singkat, lalu unduh Word atau simpan PDF ke arsip sekolah.
+      ikon: i-lucide-file-text
+      to: /panduan/template-dokumen
+      layar:
+        jenis: dokumen
+        kop: SD Negeri Contoh
+        judul: KEPUTUSAN KEPALA SEKOLAH
+        isian:
+          - { label: Tentang, nilai: Tim Pengelola BOSP }
+          - { label: Tahun, nilai: '2026' }
+          - { label: Ditetapkan di, nilai: Sukamaju }
+        ttd: Kepala Sekolah
 unduh:
   title: Unduh NIDATA
   description: Selalu versi terbaru, langsung dari rilis resmi di GitHub.
@@ -139,7 +198,7 @@ faq:
     - label: Apakah NIDATA gratis?
       content: Ya, gratis sepenuhnya dan berlisensi MIT. Tidak ada versi berbayar, iklan, atau akun yang harus dibuat.
     - label: Apakah butuh internet?
-      content: Tidak. Semua fitur berjalan offline. Internet hanya dibutuhkan untuk membuka SP Datadik saat mengunduh SPTJM, atau bila Anda menyalakan sinkronisasi server sendiri.
+      content: Tidak. Semua fitur berjalan offline. Internet hanya dibutuhkan untuk mengunduh SPTJM, memeriksa pembaruan, atau bila Anda memakai Google Drive sekolah.
     - label: Di mana data sekolah disimpan?
       content: Di laptop Anda, pada folder data aplikasi Windows, lengkap dengan backup harian otomatis. NIDATA tidak mengirim data ke server mana pun kecuali Anda mengekspor file atau menyalakan sinkronisasi.
     - label: Kenapa muncul peringatan SmartScreen saat memasang?

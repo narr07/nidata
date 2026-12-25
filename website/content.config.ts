@@ -54,7 +54,14 @@ export const collections = {
         items: z.array(createFeatureItemSchema())
       }),
       langkah: createBaseSchema().extend({
-        items: z.array(createFeatureItemSchema())
+        items: z.array(z.object({
+          judul: z.string().nonempty(),
+          teks: z.string().nonempty(),
+          ikon: z.string().nonempty().editor({ input: 'icon' }),
+          to: z.string().optional(),
+          // Isi gambar layar, lihat tipe Layar di components/content/LayarContoh.vue.
+          layar: z.record(z.string(), z.any())
+        }))
       }),
       unduh: createBaseSchema(),
       faq: createBaseSchema().extend({
