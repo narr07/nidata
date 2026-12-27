@@ -3,6 +3,7 @@ import type { Profil } from '~/utils/profil'
 import type { Peran } from '~/data/checklists'
 import type { BidangSk } from './skSekolah'
 import { skSekolah } from './skSekolah'
+import { pkks } from './pkks'
 import { orang } from '~/utils/pilihanOrang'
 import { S, TITIK, angka, baris, bendahara, isi, kepsek, kolom, komite, mengingatUmum, sk, tempatTgl } from './skKerangka'
 import { bulanRomawi, hariTgl, rupiah, tahun, tahunAjaranSekarang, terbilang, tglPanjang, tglTerbilang } from '~/utils/tanggal'
@@ -24,9 +25,11 @@ export type Values = Record<string, string>
 export interface Template {
   id: string
   judul: string
-  kategori: 'RKAS' | 'SK' | 'Dapodik' | 'Keuangan' | 'Pengadaan'
+  kategori: 'RKAS' | 'SK' | 'Dapodik' | 'Keuangan' | 'Pengadaan' | 'PKKS'
   /** Kelompok SK di halaman Template Dokumen. */
   bidang?: BidangSk
+  /** Butir instrumen PKKS yang dibuktikan dokumen ini, mis. "12.2". */
+  pkks?: string
   peran: Peran[]
   deskripsi: string
   fields: Field[]
@@ -598,7 +601,7 @@ const keuangan: Template[] = [
   },
 ]
 
-export const templates: Template[] = [...rkas, ...skTemplates, ...skSekolah, ...dapodik, ...keuangan]
+export const templates: Template[] = [...rkas, ...skTemplates, ...skSekolah, ...dapodik, ...keuangan, ...pkks]
 
 export const paket: Paket[] = [
   {

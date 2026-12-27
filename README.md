@@ -56,7 +56,7 @@ Kode sumber **tidak boleh** memuat data sekolah sungguhan (nama siswa, NIK, NIP,
 ## Fitur
 
 - **Checklist per peran dan per periode**: centang, catatan, progres, pengingat tenggat, serta ekspor PDF/cetak. Periode bawaan mengikuti tanggal hari ini.
-- **59 template (43 di antaranya SK) + Paket RKAS lengkap**: isi formulir, sesuaikan kop surat & logo, lihat pratinjau langsung, lalu unduh `.docx`.
+- **77 template (44 di antaranya SK, 21 untuk bukti PKKS) + Paket RKAS lengkap**: isi formulir, sesuaikan kop surat & logo, lihat pratinjau langsung, lalu unduh `.docx`.
 - **Jadwal & SK Mengajar**: pembagian tugas & pemetaan jam (SK + Lampiran I–IV) dan penyusun jadwal 5 hari yang mencegah guru PAI/PJOK/mapel bentrok.
 - **Daftar 1 (Laporan Bulanan SD)**: rekap siswa, umur, BB/TB, keadaan guru, sarpras, dan absen, dengan cetak F4/A4 serta impor/ekspor Excel.
 - **Tarik data dari Web Service Dapodik** (desktop): hanya membaca, dengan token di Credential Manager Windows. Pemetaan ada di `app/utils/dapodikWs.ts`.

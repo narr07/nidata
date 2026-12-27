@@ -79,6 +79,7 @@
 /* Halaman bernama: tegak & lanskap dalam satu dokumen, margin sama dengan file .docx. */
 @page tegak { size: A4 portrait; margin: 20mm 20mm 20mm 30mm; }
 @page lanskap { size: A4 landscape; margin: 18mm 20mm; }
+@page poster { size: A3 portrait; margin: 0; }
 
 @media print {
   /* Sembunyikan semua isi body selain area cetak (aplikasi, toast, modal, popover). */
@@ -100,6 +101,8 @@
   #area-cetak .paper:last-child { break-after: auto; }
   #area-cetak .paper.tegak { page: tegak; }
   #area-cetak .paper.lanskap { page: lanskap; }
+  /* Sedikit di bawah 420 mm supaya pembulatan tidak menambah halaman kosong. */
+  #area-cetak .paper.poster { page: poster; width: 297mm !important; height: 419.5mm; overflow: hidden; }
   /* Baris tabel data tidak terpotong antarhalaman; Menimbang/Mengingat yang panjang boleh berlanjut. */
   #area-cetak .paper table.doc-table tr { break-inside: avoid; }
 }

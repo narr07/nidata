@@ -48,7 +48,7 @@ sections:
       src: /tangkapan/template.png
       alt: Pratinjau template dokumen di samping formulir isian
     features:
-      - title: 59 template + Paket RKAS
+      - title: 77 template + Paket RKAS
         description: Undangan, daftar hadir, notulen, berita acara, SK, kuitansi, BA serah terima, daftar honor PPh 21, dan lainnya.
         icon: i-lucide-file-text
       - title: Tabel dan tanda tangan rapi

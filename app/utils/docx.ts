@@ -38,7 +38,7 @@ function dataUrlToImage(url?: string) {
 
 export async function buildDocx(blocks: Block[], p: Profil): Promise<Blob> {
   const d = await import('docx')
-  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, PageBreak, VerticalAlign, HeightRule, ShadingType, TabStopType, TableLayoutType, PageOrientation } = d
+  const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, BorderStyle, AlignmentType, ImageRun, PageBreak, VerticalAlign, HeightRule, ShadingType, TabStopType, TableLayoutType, PageOrientation, LineRuleType } = d
 
   type Para = InstanceType<typeof Paragraph>
   type Isi = Para | InstanceType<typeof Table>
@@ -55,11 +55,13 @@ export async function buildDocx(blocks: Block[], p: Profil): Promise<Blob> {
   const runs = (text: string, o: { bold?: boolean, italic?: boolean, size?: number, underline?: boolean } = {}) =>
     parseBold(text).map(s => new TextRun({ text: s.text, bold: o.bold || s.bold, italics: o.italic, size: o.size ?? SIZE, font: FONT, underline: o.underline ? {} : undefined }))
 
-  const para = (text: string, o: { align?: keyof typeof AL, bold?: boolean, italic?: boolean, size?: number, indent?: boolean, after?: number, underline?: boolean } = {}) =>
+  const para = (text: string, o: { align?: keyof typeof AL, bold?: boolean, italic?: boolean, size?: number, indent?: boolean, after?: number, underline?: boolean, keepNext?: boolean } = {}) =>
     text.split('\n').map(line => new Paragraph({
       alignment: AL[o.align ?? 'left'],
       spacing: { after: o.after ?? 0, line: 240 },
       indent: o.indent ? { firstLine: 567 } : undefined,
+      keepNext: o.keepNext,
+      keepLines: o.keepNext,
       children: runs(line, o),
     }))
 
@@ -125,7 +127,7 @@ export async function buildDocx(blocks: Block[], p: Profil): Promise<Blob> {
       ...(kl.pemda ? para(kl.pemda, { align: 'center', bold: true, size: 28 }) : []),
       ...(kl.dinas ? para(kl.dinas, { align: 'center', bold: true, size: 28 }) : []),
       ...(kl.sekolah ? para(kl.sekolah, { align: 'center', bold: true, size: 32 }) : []),
-      ...(kl.alamat ? para(kl.alamat, { align: 'center', italic: true, size: 18 }) : []),
+      ...(kl.alamat ? para(kl.alamat.replace(/\b(Desa|Kelurahan|Kecamatan|Kabupaten|Kota) /g, '$1\u00A0'), { align: 'center', italic: true, size: 18 }) : []),
       ...(kl.kontak ? para(kl.kontak, { align: 'center', italic: true, size: 18 }) : []),
     ]
     const susunan: [Para[] | null, number][] = kiri && kanan
@@ -175,7 +177,7 @@ export async function buildDocx(blocks: Block[], p: Profil): Promise<Blob> {
   const sections: { orientasi: Orientasi, children: Isi[] }[] = [{ orientasi, children: [] }]
   let children = sections[0]!.children
 
-  for (const b of blocks) {
+  for (const [i, b] of blocks.entries()) {
     switch (b.t) {
       case 'kop':
         children.push(...kop())
@@ -186,7 +188,7 @@ export async function buildDocx(blocks: Block[], p: Profil): Promise<Blob> {
         children.push(new Paragraph({ spacing: { after: 160 }, children: [] }))
         break
       case 'p':
-        children.push(...para(b.text, { align: b.align, bold: b.bold, italic: b.italic, indent: b.indent, after: 120 }))
+        children.push(...para(b.text, { align: b.align, bold: b.bold, italic: b.italic, indent: b.indent, after: 120, keepNext: b.bold || blocks[i + 1]?.t === 'sign' }))
         break
       case 'space':
         for (let i = 0; i < (b.n ?? 1); i++) children.push(new Paragraph(''))
@@ -242,8 +244,23 @@ export async function buildDocx(blocks: Block[], p: Profil): Promise<Blob> {
         const cols = signColumns(b)
         const kolom = twipKolom(cols.map(() => 1), LEBAR)
         const cells = cols.map((s, i) => signCell(s, kolom[i]!))
-        children.push(new Paragraph({ spacing: { after: 120 }, children: [] }))
+        children.push(new Paragraph({ spacing: { after: 120 }, keepNext: true, children: [] }))
         children.push(tabel(kolom, [new TableRow({ cantSplit: true, children: cells })]))
+        break
+      }
+      // Word tidak memuat gambar poster; isinya ditulis sebagai teks yang bisa disunting.
+      case 'poster': {
+        const { isi } = b
+        children.push(...para(isi.judul, { align: 'center', bold: true, size: 48 }), ...para(isi.sub, { align: 'center', after: 200 }))
+        for (const g of isi.bagian) {
+          children.push(...para(g.judul, { bold: true, size: 32, after: 80 }))
+          if (g.teks) children.push(...para(g.teks, { size: 28, after: 120 }))
+          for (const [, judul, teks] of g.kartu ?? []) children.push(...para(`**${judul}**${teks ? `: ${teks}` : ''}`, { size: 28, after: 60 }))
+          if (g.catatan) children.push(...para(g.catatan, { size: 28, after: 60 }))
+          children.push(new Paragraph(''))
+        }
+        if (isi.pesan) children.push(...para(isi.pesan, { size: 28, after: 120 }))
+        children.push(...para(`${b.bantuan} **${b.kontak}**`, { size: 28, align: 'center' }))
         break
       }
       case 'photos': {
@@ -257,6 +274,11 @@ export async function buildDocx(blocks: Block[], p: Profil): Promise<Blob> {
         break
       }
     }
+  }
+
+  // Word selalu menaruh paragraf kosong setelah tabel penutup; dikecilkan supaya tidak menjadi halaman kosong.
+  for (const s of sections) {
+    if (s.children.at(-1) instanceof Table) s.children.push(new Paragraph({ spacing: { after: 0, line: 20, lineRule: LineRuleType.EXACT }, children: [] }))
   }
 
   const doc = new Document({

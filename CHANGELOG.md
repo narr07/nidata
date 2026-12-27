@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.8.0
+
+- **Dokumen bukti PKKS**: kategori PKKS baru di Template Dokumen, lengkap dengan nomor butirnya. Isinya SK TPPK beserta SOP dan kode etik, laporan realisasi BOS, evaluasi kurikulum, layanan kebutuhan belajar, komitmen orang tua, notula, SOP evakuasi, jajanan sehat, kesehatan mental, edukasi kesehatan reproduksi, serta format laporan dan daftar hadir untuk semua kegiatan. SK Tim Kurikulum, KSP, dan BSAN yang sudah ada ikut tampil di sana.
+- **Empat poster A3** dengan nama dan logo sekolah: Siaga Gempa dan Kebakaran, Semua Perasaan Itu Wajar, Tubuhku Berharga, dan Aku Berani Bilang TIDAK.
+- Tanda tangan tidak lagi tercetak sendirian di halaman baru, dan judul bagian tidak tertinggal di akhir halaman (PDF dan Word).
+- Alamat di kop surat terbagi rapi bila lebih dari satu baris, dan dokumen Word tidak lagi berakhir dengan halaman kosong.
+
 ## 1.7.0
 
 - **Simpan ke Arsip**: tombol di template dokumen, Jadwal & SK Mengajar, dan Daftar 1 (sebelumnya Simpan ke Drive) kini menyimpan PDF, Word, atau Excel ke folder laptop pilihan sendiri dan ke Google Drive. Berkas tersusun otomatis per tahun pelajaran dan jenis, mis. `NIDATA/2026-2027/SK/Kesiswaan/`. Berkas bernama sama diperbarui, tidak digandakan.

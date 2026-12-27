@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { checklists } from '~/data/checklists'
+import { IKON_POSTER } from '~/data/poster'
 import { cariDokumen, nilaiAwal, paket, templates } from '~/data/templates'
 import { buildDocx } from '~/utils/docx'
 import { isianOtomatis, orang } from '~/utils/pilihanOrang'
@@ -51,6 +52,30 @@ describe('pustaka template', () => {
     const guru = orang(profil).guru[0]!
     expect(['NIP', 'Jabatan / Unsur', 'Kedudukan dalam Tim'].map(k => isianOtomatis(k, guru))).toEqual(['111', 'Guru Kelas', undefined])
     expect(teks('sk-kelulusan')).not.toContain('MURID LAIN')
+  })
+
+  it('dokumen PKKS: tabel rapi, kegiatan yang belum diisi tidak diberi tanggal, dan ikon poster ada', () => {
+    for (const t of templates.filter(x => x.pkks)) {
+      const nilai = nilaiAwal(t.fields, profilAwal)
+      const blocks = t.build(profilAwal, nilai)
+      if ('tglKegiatan' in nilai) expect(JSON.stringify(blocks), t.id).not.toContain('1 Januari 2026')
+      for (const b of blocks) {
+        if (b.t === 'table') {
+          expect(b.rows.every(r => r.length === b.head.length), t.id).toBe(true)
+          expect(b.widths!.reduce((a, c) => a + c, 0), t.id).toBe(100)
+        }
+        if (b.t === 'poster') {
+          expect(blocks, t.id).toHaveLength(1)
+          for (const [ikon] of b.isi.bagian.flatMap(g => g.kartu ?? [])) expect(IKON_POSTER[ikon], ikon).toBeTruthy()
+        }
+      }
+    }
+  })
+
+  it('laporan realisasi BOS menghitung sisa, jumlah, dan persentase', () => {
+    const teks = JSON.stringify(cariDokumen('pkks-realisasi-bos')!.build(profilAwal, { ta: '2026', tgl: '2026-12-28', sampai: '2026-12-16', rincian: 'Januari|1.000.000|750.000\nFebruari|1.000.000|500.000' }))
+    expect(teks).toContain('["**Jumlah**","**2.000.000**","**1.250.000**","**750.000**"]')
+    expect(teks).toContain('62,5%')
   })
 
   it('template yang dirujuk checklist benar-benar ada', () => {

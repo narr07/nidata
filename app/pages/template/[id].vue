@@ -45,6 +45,7 @@ const pejabatKosong = computed(() => {
 })
 
 const blocks = computed(() => dok.build(profilDok.value, nilai.value))
+const poster = computed(() => blocks.value[0]?.t === 'poster')
 
 /** Isian lain (NIP, jabatan) mengikuti guru yang dipilih. */
 function lengkapiIsian(o: OrangPilihan) {
@@ -222,9 +223,9 @@ function jalankanKembalikan() {
     :class="mobileView === 'form' ? 'hidden lg:flex' : 'flex'"
   >
     <template #header>
-      <UDashboardNavbar title="Pratinjau Naskah Dinas (A4)" :toggle="false" :ui="{ right: 'gap-2' }">
+      <UDashboardNavbar :title="poster ? 'Pratinjau Poster (A3)' : 'Pratinjau Naskah Dinas (A4)'" :toggle="false" :ui="{ right: 'gap-2' }">
         <template #trailing>
-          <UBadge color="neutral" variant="subtle" class="hidden sm:inline-flex">
+          <UBadge v-if="!poster" color="neutral" variant="subtle" class="hidden sm:inline-flex">
             Times New Roman 12pt
           </UBadge>
         </template>

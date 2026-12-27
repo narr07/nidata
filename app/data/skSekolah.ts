@@ -18,6 +18,8 @@ interface DefinisiSk {
   id: string
   judul: string
   bidang: BidangSk
+  /** Butir instrumen PKKS yang dibuktikan SK ini. */
+  pkks?: string
   deskripsi: string
   tentang: string
   /** Alasan (huruf a pada Menimbang), tanpa kata "bahwa". */
@@ -125,7 +127,7 @@ const daftar: DefinisiSk[] = [
     },
   },
   {
-    id: 'sk-tim-bsan', judul: 'SK Tim Budaya Sekolah Aman dan Nyaman (Pengganti TPPK)', bidang: 'Kesiswaan',
+    id: 'sk-tim-bsan', judul: 'SK Tim Budaya Sekolah Aman dan Nyaman (Pengganti TPPK)', bidang: 'Kesiswaan', pkks: '12.2',
     deskripsi: 'TPPK berakhir sejak Permendikdasmen 6/2026 berlaku. SK ini menugaskan tim internal untuk membantu kepala sekolah.',
     tentang: 'Penugasan Tim Pendukung Budaya Sekolah Aman dan Nyaman {S} Tahun Pelajaran {tp}',
     alasan: 'sekolah perlu membangun budaya yang aman dan nyaman bagi seluruh warga sekolah, dan kepala sekolah memerlukan dukungan dalam pencegahan, deteksi dini, dan penanganan pelanggaran',
@@ -244,7 +246,7 @@ const daftar: DefinisiSk[] = [
 
   /* Kurikulum */
   {
-    id: 'sk-tim-kurikulum', judul: 'SK Tim Pengembang Kurikulum', bidang: 'Kurikulum',
+    id: 'sk-tim-kurikulum', judul: 'SK Tim Pengembang Kurikulum', bidang: 'Kurikulum', pkks: '9.2',
     deskripsi: 'Tim penyusun dan peninjau Kurikulum Satuan Pendidikan (KSP).',
     tentang: 'Pembentukan Tim Pengembang Kurikulum {S} Tahun Pelajaran {tp}',
     alasan: 'kurikulum satuan pendidikan perlu disusun, dilaksanakan, dan dievaluasi sesuai karakteristik murid dan sekolah sehingga perlu membentuk Tim Pengembang Kurikulum',
@@ -447,7 +449,7 @@ const daftar: DefinisiSk[] = [
 
   /* Penetapan */
   {
-    id: 'sk-ksp', judul: 'SK Penetapan Kurikulum Satuan Pendidikan (KSP)', bidang: 'Penetapan',
+    id: 'sk-ksp', judul: 'SK Penetapan Kurikulum Satuan Pendidikan (KSP)', bidang: 'Penetapan', pkks: '9.2',
     deskripsi: 'Pemberlakuan dokumen kurikulum sekolah (KSP/KOSP) untuk satu tahun pelajaran.',
     tentang: 'Penetapan Kurikulum Satuan Pendidikan {S} Tahun Pelajaran {tp}',
     alasan: 'dokumen Kurikulum Satuan Pendidikan telah disusun oleh Tim Pengembang Kurikulum bersama komite sekolah dan menjadi pedoman pembelajaran sehingga perlu ditetapkan',
@@ -599,7 +601,7 @@ function buatSk(d: DefinisiSk): Template {
   }
 
   return {
-    id: d.id, judul: d.judul, kategori: 'SK', bidang: d.bidang, peran: ['kepsek', 'operator'],
+    id: d.id, judul: d.judul, kategori: 'SK', bidang: d.bidang, pkks: d.pkks, peran: ['kepsek', 'operator'],
     deskripsi: d.deskripsi, fields, build,
   }
 }

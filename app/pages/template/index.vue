@@ -4,20 +4,21 @@ import { BIDANG_SK } from '~/data/skSekolah'
 import { peranInfo, type Peran } from '~/data/checklists'
 
 const peran = ref<'semua' | Peran>('semua')
-const kategori = ref('Semua')
+const kategoriItems = ['Semua', 'RKAS', 'SK', 'Dapodik', 'Keuangan', 'Pengadaan', 'PKKS']
+/** Dibuka langsung ke satu kategori, mis. /template?kategori=PKKS. */
+const kategori = ref(kategoriItems.find(k => k === useRoute().query.kategori) ?? 'Semua')
 const bidang = ref('Semua bidang')
 const bidangItems = ['Semua bidang', ...BIDANG_SK]
 const cari = ref('')
 const peranItems = [{ label: 'Semua peran', value: 'semua' }, ...(Object.keys(peranInfo) as Peran[]).map(k => ({ label: peranInfo[k].nama, value: k }))]
-const kategoriItems = ['Semua', 'RKAS', 'SK', 'Dapodik', 'Keuangan', 'Pengadaan']
-const icon: Record<string, string> = { RKAS: 'i-lucide-clipboard-list', SK: 'i-lucide-stamp', Dapodik: 'i-lucide-database', Keuangan: 'i-lucide-banknote', Pengadaan: 'i-lucide-shopping-cart' }
+const icon: Record<string, string> = { RKAS: 'i-lucide-clipboard-list', SK: 'i-lucide-stamp', Dapodik: 'i-lucide-database', Keuangan: 'i-lucide-banknote', Pengadaan: 'i-lucide-shopping-cart', PKKS: 'i-lucide-folder-check' }
 
 const hasil = computed(() => templates.filter(t =>
   (peran.value === 'semua' || t.peran.includes(peran.value))
-  && (kategori.value === 'Semua' || t.kategori === kategori.value)
+  && (kategori.value === 'Semua' || t.kategori === kategori.value || (kategori.value === 'PKKS' && t.pkks))
   && (kategori.value !== 'SK' || bidang.value === 'Semua bidang' || t.bidang === bidang.value)
-  && (`${t.judul} ${t.deskripsi} ${t.bidang ?? ''}`.toLowerCase().includes(cari.value.toLowerCase())),
-))
+  && (`${t.judul} ${t.deskripsi} ${t.bidang ?? ''} ${t.pkks ? `PKKS ${t.pkks}` : ''}`.toLowerCase().includes(cari.value.toLowerCase())),
+).sort((a, b) => kategori.value === 'PKKS' ? parseFloat(a.pkks!) - parseFloat(b.pkks!) : 0))
 
 function resetFilter() {
   cari.value = ''
@@ -66,7 +67,7 @@ function resetFilter() {
           Kop surat dan pejabat terisi otomatis dari <NuxtLink to="/profil" class="text-primary underline">profil sekolah</NuxtLink>. Pratinjau naskah dinas di layar, lalu unduh sebagai Word (.docx).
         </p>
 
-        <UCard v-for="k in paket" :key="k.id" class="ring-primary/40">
+        <UCard v-for="k in kategori === 'Semua' || kategori === 'RKAS' ? paket : []" :key="k.id" class="ring-primary/40">
           <div class="flex flex-wrap items-center justify-between gap-4">
             <div class="flex items-start gap-3">
               <UIcon name="i-lucide-package" class="mt-1 size-7 text-primary" />
@@ -90,8 +91,9 @@ function resetFilter() {
               <div class="space-y-2">
                 <div class="flex items-center gap-2">
                   <UIcon :name="icon[t.kategori]" class="size-5 text-primary" />
-                  <UBadge color="neutral" variant="subtle" size="sm">{{ t.kategori }}</UBadge>
+                  <UBadge v-if="t.kategori !== 'PKKS'" color="neutral" variant="subtle" size="sm">{{ t.kategori }}</UBadge>
                   <UBadge v-if="t.bidang" color="neutral" variant="outline" size="sm">{{ t.bidang }}</UBadge>
+                  <UBadge v-if="t.pkks" color="primary" variant="subtle" size="sm">PKKS {{ t.pkks }}</UBadge>
                 </div>
                 <p class="font-semibold text-highlighted">{{ t.judul }}</p>
                 <p class="text-sm text-muted">{{ t.deskripsi }}</p>

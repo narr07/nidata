@@ -23,6 +23,19 @@ export interface KelompokKolom {
 
 export type Orientasi = 'portrait' | 'landscape'
 
+/** Isi poster satu halaman A3. `kartu` = [ikon, judul, teks]; ikon ada di `IKON_POSTER`. */
+export interface IsiPoster {
+  warna: string
+  aksen: string
+  latar: string
+  judul: string
+  sub: string
+  bagian: { judul: string, teks?: string, kolom?: number, mendatar?: boolean, kartu?: [string, string, string?][], catatan?: string }[]
+  pesan?: string
+  /** Pembesar huruf isi untuk poster yang teksnya sedikit (bawaan 1). */
+  skala?: number
+}
+
 export type Block =
   | { t: 'kop' }
   | { t: 'title', text: string, sub?: string }
@@ -47,6 +60,8 @@ export type Block =
   /** Halaman baru dengan orientasi tertentu; berlaku sampai blok `halaman` berikutnya. */
   | { t: 'halaman', orientasi: Orientasi }
   | { t: 'photos', n: number, captions?: string[] }
+  /** Poster satu halaman penuh; harus sendirian di halamannya. */
+  | { t: 'poster', isi: IsiPoster, bantuan: string, kontak: string }
 
 /** Teks dengan **tebal** sederhana */
 export function parseBold(text: string): { text: string, bold: boolean }[] {

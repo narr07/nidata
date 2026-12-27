@@ -51,6 +51,7 @@ async function bukaDrive() {
       </p>
     </div>
     <div class="flex flex-wrap gap-2">
+      <UButton color="neutral" variant="outline" size="sm" icon="i-lucide-file-pen" label="Buat dokumen bukti" to="/template?kategori=PKKS" />
       <template v-if="siap">
         <UButton color="neutral" variant="ghost" size="sm" icon="i-lucide-external-link" label="Buka Google Drive" @click="bukaDrive" />
         <UButton size="sm" icon="i-lucide-folder-plus" label="Buat folder dan tautan" @click="buka = true" />

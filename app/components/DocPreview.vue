@@ -60,11 +60,12 @@ function barisMeta(v: string) {
       v-for="(page, pi) in pages"
       :key="pi"
       class="paper mx-auto w-full rounded-sm shadow-lg ring-1 ring-black/5"
-      :class="page.orientasi === 'landscape' ? 'lanskap max-w-[297mm] px-[5%] py-[4%]' : 'tegak max-w-[210mm] px-[9%] py-[7%]'"
+      :class="page.blocks[0]?.t === 'poster' ? 'poster max-w-[210mm]' : page.orientasi === 'landscape' ? 'lanskap max-w-[297mm] px-[5%] py-[4%]' : 'tegak max-w-[210mm] px-[9%] py-[7%]'"
     >
       <template v-for="(b, bi) in page.blocks" :key="bi">
+        <PosterSekolah v-if="b.t === 'poster'" :blok="b" :profil="profil" />
         <!-- KOP -->
-        <div v-if="b.t === 'kop'" class="mb-4 border-b-[3px] border-double border-black pb-2">
+        <div v-else-if="b.t === 'kop'" class="mb-4 border-b-[3px] border-double border-black pb-2">
           <div class="flex items-center gap-3">
             <div v-if="profil.logoKiri" class="w-[14%] shrink-0">
               <img :src="profil.logoKiri" alt="Logo dinas / pemda" class="mx-auto h-16 w-16 object-contain">
@@ -73,8 +74,8 @@ function barisMeta(v: string) {
               <p v-if="kop.pemda" class="text-[14pt] font-bold">{{ kop.pemda }}</p>
               <p v-if="kop.dinas" class="text-[14pt] font-bold">{{ kop.dinas }}</p>
               <p v-if="kop.sekolah" class="text-[16pt] font-bold">{{ kop.sekolah }}</p>
-              <p v-if="kop.alamat" class="text-[10pt] italic">{{ kop.alamat }}</p>
-              <p v-if="kop.kontak" class="text-[10pt] italic">{{ kop.kontak }}</p>
+              <p v-if="kop.alamat" class="text-[9pt] text-balance italic">{{ kop.alamat }}</p>
+              <p v-if="kop.kontak" class="text-[9pt] text-balance italic">{{ kop.kontak }}</p>
             </div>
             <div v-if="profil.logoKanan" class="w-[14%] shrink-0">
               <img :src="profil.logoKanan" alt="Logo sekolah" class="mx-auto h-16 w-16 object-contain">
@@ -87,7 +88,7 @@ function barisMeta(v: string) {
           <p v-for="(l, li) in lines(b.sub || '')" :key="li">{{ l }}</p>
         </div>
 
-        <div v-else-if="b.t === 'p'" class="mb-2" :class="{ 'font-bold': b.bold, 'italic': b.italic }" :style="{ textAlign: b.align || 'left' }">
+        <div v-else-if="b.t === 'p'" class="mb-2" :class="{ 'font-bold break-after-avoid': b.bold, 'italic': b.italic, 'break-inside-avoid': page.blocks[bi + 1]?.t === 'sign' }" :style="{ textAlign: b.align || 'left' }">
           <p v-for="(l, li) in lines(b.text)" :key="li" :class="b.indent ? 'indent-10' : ''">
             <template v-for="(s, si) in parseBold(l)" :key="si"><b v-if="s.bold">{{ s.text }}</b><template v-else>{{ s.text }}</template></template>
           </p>
@@ -105,7 +106,7 @@ function barisMeta(v: string) {
         <table v-else-if="b.t === 'meta'" class="mb-3 w-full table-fixed">
           <tbody>
             <tr v-for="([k, v], ri) in b.rows" :key="ri" class="align-top" :class="b.bold?.includes(ri) ? 'font-bold' : ''">
-              <td class="w-[24%] py-0.5">{{ k }}</td>
+              <td class="w-[24%] pb-1">{{ k }}</td>
               <td class="w-[3%] text-center">:</td>
               <td class="text-justify">
                 <p v-for="(l, li) in barisMeta(v)" :key="li" :class="l.nomor || l.lanjutan ? 'pl-[2.2em]' : ''" :style="l.nomor ? { textIndent: '-2.2em' } : undefined">
@@ -141,7 +142,7 @@ function barisMeta(v: string) {
           </tbody>
         </table>
 
-        <div v-else-if="b.t === 'sign'" class="mt-4 mb-2 flex break-inside-avoid">
+        <div v-else-if="b.t === 'sign'" class="mt-4 mb-2 flex break-inside-avoid break-before-avoid">
           <div v-for="(s, si) in signCols(b)" :key="si" class="flex-1" :class="s?.rata === 'left' ? 'text-left' : 'text-center'">
             <template v-if="s">
               <p v-for="(l, li) in lines(s.atas || '')" :key="'a' + li" class="whitespace-pre">{{ l || '\u00A0' }}</p>
