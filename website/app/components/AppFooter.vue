@@ -46,7 +46,7 @@ const columns = [{
 
     <template #left>
       <p class="text-sm text-muted">
-        © {{ new Date().getFullYear() }} Dinar Permadi Yusup · Lisensi MIT
+        © {{ new Date().getFullYear() }} <ULink to="https://permadi.dev" target="_blank" class="underline">Dinar Permadi Yusup</ULink> · Lisensi MIT
       </p>
     </template>
 
